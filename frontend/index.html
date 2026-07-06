@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TrustFrame</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { margin-bottom: 4px; }
+  .subtitle { color: #666; margin-top: 0; }
+  textarea, input[type="text"], input[type="number"] { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid #ccc; border-radius: 6px; }
+  textarea { min-height: 90px; resize: vertical; }
+  label { display: block; margin: 16px 0 4px; font-weight: 600; }
+  .hint { font-weight: 400; color: #888; font-size: 13px; }
+  .field { margin: 24px 0; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 16px 0; }
+  button { margin-top: 20px; padding: 10px 20px; font: inherit; font-weight: 600; border: none; border-radius: 6px; background: #1a1a1a; color: white; cursor: pointer; }
+  button:disabled { background: #999; cursor: not-allowed; }
+
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .pill { padding: 8px 14px; border: 1px solid #ccc; border-radius: 999px; background: white; font: inherit; font-size: 14px; color: #1a1a1a; cursor: pointer; }
+  .pill:hover { border-color: #1a1a1a; }
+  .pill.selected { background: #1a1a1a; color: white; border-color: #1a1a1a; }
+
+  #businessOtherInput { margin-top: 8px; display: none; }
+  #briefPreview { background: #f7f7f7; color: #444; }
+
+  #banner { display: none; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; background: #fff3cd; color: #664d03; font-size: 14px; }
+  #result { margin-top: 28px; display: none; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .badge.pass { background: #d1e7dd; color: #0a3622; }
+  .badge.fail { background: #f8d7da; color: #58151c; }
+  .meta { color: #555; font-size: 14px; margin: 10px 0; }
+  .meta code { background: #f2f2f2; padding: 1px 5px; border-radius: 4px; }
+  .assets img { max-width: 100%; border-radius: 8px; margin-top: 10px; display: block; }
+  .asset-link { display: block; font-size: 13px; word-break: break-all; margin-top: 6px; }
+  #error { color: #b00020; margin-top: 16px; display: none; }
+</style>
+</head>
+<body>
+  <h1>TrustFrame</h1>
+  <p class="subtitle">Answer a few quick questions and we'll assemble a strong brief for you. It generates, judges itself against that brief, retries if needed, and stores a provenance manifest.</p>
+
+  <div id="banner"></div>
+
+  <div class="field">
+    <label>Business type</label>
+    <div class="pills" id="businessPills">
+      <button type="button" class="pill" data-value="Fitness">Fitness</button>
+      <button type="button" class="pill" data-value="Health">Health</button>
+      <button type="button" class="pill" data-value="Music">Music</button>
+      <button type="button" class="pill" data-value="Fashion">Fashion</button>
+      <button type="button" class="pill" data-value="Food">Food</button>
+      <button type="button" class="pill" data-value="Tech">Tech</button>
+      <button type="button" class="pill" data-value="Other">Other</button>
+    </div>
+    <input type="text" id="businessOtherInput" placeholder="Describe your business type" />
+  </div>
+
+  <div class="field">
+    <label for="product">Product or service</label>
+    <input type="text" id="product" placeholder="e.g. Personal training packages" />
+  </div>
+
+  <div class="field">
+    <label>Mood / style</label>
+    <div class="pills" id="moodPills">
+      <button type="button" class="pill" data-value="Energetic">Energetic</button>
+      <button type="button" class="pill" data-value="Calm">Calm</button>
+      <button type="button" class="pill" data-value="Luxury">Luxury</button>
+      <button type="button" class="pill" data-value="Playful">Playful</button>
+      <button type="button" class="pill" data-value="Professional">Professional</button>
+      <button type="button" class="pill" data-value="Dramatic">Dramatic</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Target audience</label>
+    <div class="pills" id="audiencePills">
+      <button type="button" class="pill" data-value="Young adults">Young adults</button>
+      <button type="button" class="pill" data-value="Families">Families</button>
+      <button type="button" class="pill" data-value="Professionals">Professionals</button>
+      <button type="button" class="pill" data-value="Everyone">Everyone</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>Media type</label>
+    <div class="pills" id="mediaPills">
+      <button type="button" class="pill" data-value="Image">Image</button>
+      <button type="button" class="pill" data-value="Video">Video</button>
+      <button type="button" class="pill" data-value="Audio">Audio</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="extraDetails">Extra details <span class="hint">(optional)</span></label>
+    <textarea id="extraDetails" placeholder="Anything specific you want included"></textarea>
+  </div>
+
+  <div class="field">
+    <label for="briefPreview">Generated brief</label>
+    <textarea id="briefPreview" readonly placeholder="Answer the questions above to build your brief…"></textarea>
+  </div>
+
+  <label for="maxIterations">Max retries</label>
+  <input type="number" id="maxIterations" value="3" min="1" max="5" />
+
+  <div class="row">
+    <input type="checkbox" id="useRealProvider" />
+    <label for="useRealProvider" style="margin:0;">Use real GMI Cloud provider (costs credits)</label>
+  </div>
+
+  <button id="submit">Generate</button>
+
+  <div id="error"></div>
+
+  <div id="result">
+    <h2>Result <span id="passBadge" class="badge"></span></h2>
+    <div class="meta">
+      Score: <strong id="score"></strong> &middot;
+      Iterations: <strong id="iterations"></strong> &middot;
+      Cost: <strong id="cost"></strong>
+    </div>
+    <div class="meta">Judge: <span id="judgeMode"></span></div>
+    <p id="feedback"></p>
+    <div class="meta">
+      Run ID: <code id="runId"></code><br />
+      Canonical hash: <code id="hash"></code>
+    </div>
+    <div class="assets" id="assets"></div>
+  </div>
+
+<script>
+  const banner = document.getElementById("banner");
+
+  fetch("/health").then(r => r.json()).then(h => {
+    if (!h.gmi_ready) {
+      banner.style.display = "block";
+      banner.textContent = "No GMI_API_KEY configured — running with MockProvider generation and a heuristic (non-LLM) judge.";
+      document.getElementById("useRealProvider").disabled = true;
+    }
+    if (!h.storage_ready) {
+      banner.style.display = "block";
+      banner.textContent += " B2 storage isn't configured — results won't be persisted.";
+    }
+  }).catch(() => {});
+
+  // --- Structured brief builder -------------------------------------------
+
+  const PILL_GROUPS = ["businessPills", "moodPills", "audiencePills", "mediaPills"];
+  const FIELD_LABELS = {
+    businessType: "business type",
+    product: "product or service",
+    mood: "mood/style",
+    audience: "target audience",
+    mediaType: "media type",
+  };
+
+  function selectedPillValue(groupId) {
+    const el = document.querySelector(`#${groupId} .pill.selected`);
+    return el ? el.dataset.value : null;
+  }
+
+  function updateBusinessOtherVisibility() {
+    const otherInput = document.getElementById("businessOtherInput");
+    otherInput.style.display = selectedPillValue("businessPills") === "Other" ? "block" : "none";
+  }
+
+  function getBriefFields() {
+    const businessRaw = selectedPillValue("businessPills");
+    const businessOther = document.getElementById("businessOtherInput").value.trim();
+    return {
+      businessType: businessRaw === "Other" ? businessOther : businessRaw,
+      product: document.getElementById("product").value.trim(),
+      mood: selectedPillValue("moodPills"),
+      audience: selectedPillValue("audiencePills"),
+      mediaType: selectedPillValue("mediaPills"),
+      extra: document.getElementById("extraDetails").value.trim(),
+    };
+  }
+
+  function missingFields(fields) {
+    return Object.keys(FIELD_LABELS).filter((key) => !fields[key]).map((key) => FIELD_LABELS[key]);
+  }
+
+  function buildPrompt(fields) {
+    if (missingFields(fields).length) return "";
+    let prompt =
+      `A ${fields.mood.toLowerCase()} ${fields.mediaType.toLowerCase()} for a ` +
+      `${fields.businessType.toLowerCase()} business offering ${fields.product}. ` +
+      `Target audience: ${fields.audience.toLowerCase()}.`;
+    if (fields.extra) prompt += ` ${fields.extra}`;
+    return prompt;
+  }
+
+  function refreshPreview() {
+    updateBusinessOtherVisibility();
+    document.getElementById("briefPreview").value = buildPrompt(getBriefFields());
+  }
+
+  PILL_GROUPS.forEach((groupId) => {
+    document.querySelectorAll(`#${groupId} .pill`).forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(`#${groupId} .pill`).forEach((p) => p.classList.remove("selected"));
+        pill.classList.add("selected");
+        refreshPreview();
+      });
+    });
+  });
+
+  ["product", "extraDetails", "businessOtherInput"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", refreshPreview);
+  });
+
+  // --- Submit --------------------------------------------------------------
+
+  document.getElementById("submit").addEventListener("click", async () => {
+    const errorEl = document.getElementById("error");
+    const resultEl = document.getElementById("result");
+    errorEl.style.display = "none";
+    resultEl.style.display = "none";
+
+    const fields = getBriefFields();
+    const missing = missingFields(fields);
+    if (missing.length) {
+      errorEl.textContent = `Please choose: ${missing.join(", ")}.`;
+      errorEl.style.display = "block";
+      return;
+    }
+    const brief = buildPrompt(fields);
+
+    const btn = document.getElementById("submit");
+    btn.disabled = true;
+    btn.textContent = "Generating…";
+
+    try {
+      const resp = await fetch("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          brief,
+          max_iterations: parseInt(document.getElementById("maxIterations").value, 10),
+          use_real_provider: document.getElementById("useRealProvider").checked,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.detail || "Request failed");
+
+      const badge = document.getElementById("passBadge");
+      badge.textContent = data.passed ? "PASSED" : "FAILED";
+      badge.className = "badge " + (data.passed ? "pass" : "fail");
+      document.getElementById("score").textContent = data.score ?? "n/a";
+      document.getElementById("iterations").textContent = data.iterations;
+      document.getElementById("cost").textContent = "$" + data.total_cost_usd.toFixed(4);
+      document.getElementById("judgeMode").textContent = data.judge_mode;
+      document.getElementById("feedback").textContent = data.feedback || "";
+      document.getElementById("runId").textContent = data.run_id;
+      document.getElementById("hash").textContent = data.canonical_hash;
+
+      const assetsEl = document.getElementById("assets");
+      assetsEl.innerHTML = "";
+      for (const asset of data.assets) {
+        if (asset.media_type.startsWith("image/")) {
+          const img = document.createElement("img");
+          img.src = asset.url;
+          assetsEl.appendChild(img);
+        }
+        const link = document.createElement("a");
+        link.href = asset.url;
+        link.textContent = asset.url;
+        link.className = "asset-link";
+        link.target = "_blank";
+        assetsEl.appendChild(link);
+      }
+
+      resultEl.style.display = "block";
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.style.display = "block";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Generate";
+    }
+  });
+</script>
+</body>
+</html>
