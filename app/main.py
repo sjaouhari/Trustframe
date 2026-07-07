@@ -56,7 +56,7 @@ _MEDIA_CONFIG: dict[MediaType, dict] = {
         "real_provider": GMICloudImageProvider,
         "model_setting": "gmi_image_model",
         "env_var": "GMI_IMAGE_MODEL",
-        "real_extra_params": {},
+        "real_extra_params": lambda: {},
     },
     "video": {
         "modality": Modality.VIDEO,
@@ -64,13 +64,7 @@ _MEDIA_CONFIG: dict[MediaType, dict] = {
         "real_provider": GMICloudVideoProvider,
         "model_setting": "gmi_video_model",
         "env_var": "GMI_VIDEO_MODEL",
-        # heygen-avatar-4 requires avatar_id + voice_id with no defaults of
-        # its own; these are GMI's own example IDs (docs.gmicloud.ai) so a
-        # brief alone is enough to generate something without extra UI.
-        "real_extra_params": {
-            "avatar_id": "Abigail_expressive_2024112501",
-            "voice_id": "2d5b0e6cf36f460aa7fc47e3eee4ba54",
-        },
+        "real_extra_params": lambda: _video_extra_params(),
     },
     "audio": {
         "modality": Modality.AUDIO,
@@ -80,9 +74,26 @@ _MEDIA_CONFIG: dict[MediaType, dict] = {
         "env_var": "GMI_AUDIO_MODEL",
         # inworld-tts-2 requires voice_id; "Dennis" is a real confirmed
         # voice name from GMI's own docs example.
-        "real_extra_params": {"voice_id": "Dennis"},
+        "real_extra_params": lambda: {"voice_id": "Dennis"},
     },
 }
+
+
+def _video_extra_params() -> dict:
+    """heygen-avatar-4 requires avatar_id + voice_id specific to your HeyGen
+    library — GMI's docs example IDs are a different account's and 400/fail
+    for everyone else (confirmed: two real attempts both failed with them).
+    Set GMI_AVATAR_ID / GMI_AVATAR_VOICE_ID in .env with real ones from the
+    "Try it now" playground on the heygen-avatar-4 page in GMI's console.
+    """
+    if not settings.gmi_avatar_id or not settings.gmi_avatar_voice_id:
+        raise HTTPException(
+            400,
+            "Set GMI_AVATAR_ID and GMI_AVATAR_VOICE_ID in .env to real IDs from "
+            "your HeyGen avatar library first (see the heygen-avatar-4 'Try it "
+            "now' playground in GMI's console).",
+        )
+    return {"avatar_id": settings.gmi_avatar_id, "voice_id": settings.gmi_avatar_voice_id}
 
 
 class GenerateRequest(BaseModel):
@@ -127,7 +138,7 @@ def _build_provider(
             400, f"Set {cfg['env_var']} in .env to a real GMI Cloud {media_type} model slug first."
         )
     provider = cfg["real_provider"](api_key=settings.gmi_api_key)
-    return provider, model, cfg["modality"], cfg["real_extra_params"]
+    return provider, model, cfg["modality"], cfg["real_extra_params"]()
 
 
 def _build_evaluator(brief: str) -> tuple[Evaluator, str]:

@@ -19,6 +19,12 @@ class Settings:
     gmi_image_model: str | None = os.getenv("GMI_IMAGE_MODEL")
     gmi_video_model: str | None = os.getenv("GMI_VIDEO_MODEL")
     gmi_audio_model: str | None = os.getenv("GMI_AUDIO_MODEL")
+    # heygen-avatar-4 requires an avatar_id + voice_id specific to your
+    # HeyGen library — grab real ones from the "Try it now" playground on
+    # its GMI console page. The docs' example IDs are a different account's
+    # and 400/fail for everyone else.
+    gmi_avatar_id: str | None = os.getenv("GMI_AVATAR_ID")
+    gmi_avatar_voice_id: str | None = os.getenv("GMI_AVATAR_VOICE_ID")
 
     @property
     def storage_ready(self) -> bool:
