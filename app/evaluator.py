@@ -12,10 +12,11 @@ from .config import settings
 
 # Must be vision-capable — the judge attaches generated images as
 # image_url content blocks, and a text-only model 400s on that ("Model
-# do not support image input"). Confirmed against GET
-# https://api.gmi-serving.com/v1/models (see examples/check_gmi.py) on
-# 2026-07-06 — re-check if this ever 404s.
-DEFAULT_JUDGE_MODEL = "openai/gpt-4o-mini"
+# do not support image input"). openai/gpt-4o-mini was tried first but
+# was persistently 429-overloaded on GMI's fleet on 2026-07-07; this one
+# was confirmed live (text + real image fetch+describe) the same day.
+# Fleet shifts — re-verify with examples/check_gmi.py if this ever fails.
+DEFAULT_JUDGE_MODEL = "google/gemini-3.1-flash-lite-preview"
 
 
 class JudgeVerdict(BaseModel):
