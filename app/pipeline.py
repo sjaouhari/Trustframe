@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from genblaze_core import KeyStrategy, ObjectStorageSink
 from genblaze_core.agents.evaluator import Evaluator
 from genblaze_core.agents.loop import AgentContext, AgentLoop, AgentResult
 from genblaze_core.models.enums import Modality
@@ -10,7 +11,7 @@ from genblaze_core.pipeline.pipeline import Pipeline
 from genblaze_core.providers.base import BaseProvider
 
 from .evaluator import LLMJudgeEvaluator
-from .storage import get_storage_sink
+from .storage import build_storage_backend, presign_asset_urls
 
 
 def build_agent_loop(
@@ -41,8 +42,18 @@ def build_agent_loop(
                 "Your previous attempt did not pass review. Fix this: "
                 f"{ctx.last_evaluation.feedback}"
             )
+        params = dict(step_params)
+        # GMICloud's SDK always sends the step's prompt under the key
+        # "prompt" — fine for image/video models, but text-to-speech
+        # (Inworld) wants "text" and heygen-avatar-4's fallback spec wants
+        # "input_text". Neither rename is registered in the SDK, so do it
+        # here rather than send a request missing its required text field.
+        if modality is Modality.AUDIO:
+            params.setdefault("text", prompt)
+        elif modality is Modality.VIDEO and "avatar_id" in params:
+            params.setdefault("input_text", prompt)
         return Pipeline(f"trustframe-iter-{ctx.iteration}").step(
-            provider, model=model, prompt=prompt, modality=modality, **step_params
+            provider, model=model, prompt=prompt, modality=modality, **params
         )
 
     resolved_evaluator = evaluator or LLMJudgeEvaluator(brief, threshold=judge_threshold)
@@ -69,9 +80,16 @@ def generate_and_store(
     result = loop.run(raise_on_failure=False)
 
     if store:
-        sink = get_storage_sink()
+        backend = build_storage_backend()
+        sink = ObjectStorageSink(backend, prefix="trustframe", key_strategy=KeyStrategy.HIERARCHICAL)
         try:
             sink.write_run(result.final.run, result.final.manifest)
+            # The bucket is private, so write_run's durable URL 401s if
+            # opened directly (or used as an <img>/<video> src) — swap in
+            # presigned, directly-fetchable URLs before returning to the
+            # caller. Must happen before sink.close() spends the backend.
+            assets = [asset for step in result.final.run.steps for asset in step.assets]
+            presign_asset_urls(backend, assets)
         finally:
             sink.close()
 

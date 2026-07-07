@@ -9,8 +9,11 @@ from fastapi.responses import FileResponse
 from genblaze_core.agents.evaluator import Evaluator
 from genblaze_core.models.enums import Modality
 from genblaze_core.providers.base import BaseProvider
+from genblaze_core.providers.params import ParamSurface
+from genblaze_core.providers.spec import ModelSpec
 from genblaze_core.testing import MockAudioProvider, MockProvider, MockVideoProvider
 from genblaze_gmicloud import GMICloudAudioProvider, GMICloudImageProvider, GMICloudVideoProvider
+from genblaze_gmicloud.models.audio import build_audio_registry
 from pydantic import BaseModel, Field
 
 from .config import settings
@@ -23,6 +26,27 @@ _FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 MediaType = Literal["image", "video", "audio"]
 
+
+def _build_inworld_audio_provider(api_key: str | None) -> GMICloudAudioProvider:
+    """GMICloudAudioProvider with an inworld-tts-2 override.
+
+    The SDK's built-in TTS family surface has no prompt->text alias (it
+    always sends the step's prompt as "prompt"), but Inworld's API requires
+    the field to be named "text". Registering an exact-match ModelSpec for
+    this one slug fixes that without touching the SDK's shipped registry.
+    """
+    registry = build_audio_registry()
+    surface = ParamSurface.for_modality(Modality.AUDIO).with_aliases(voice="voice_id", prompt="text")
+    registry.register(
+        ModelSpec(
+            model_id="inworld-tts-2",
+            modality=Modality.AUDIO,
+            extras={"envelope_key": "payload", "is_music": False},
+            **surface.build(),
+        )
+    )
+    return GMICloudAudioProvider(api_key=api_key, models=registry)
+
 # One place mapping a media type to: its Modality, its mock stand-in, its
 # real GMICloud provider class, and which .env var holds the real model slug.
 _MEDIA_CONFIG: dict[MediaType, dict] = {
@@ -32,6 +56,7 @@ _MEDIA_CONFIG: dict[MediaType, dict] = {
         "real_provider": GMICloudImageProvider,
         "model_setting": "gmi_image_model",
         "env_var": "GMI_IMAGE_MODEL",
+        "real_extra_params": {},
     },
     "video": {
         "modality": Modality.VIDEO,
@@ -39,13 +64,23 @@ _MEDIA_CONFIG: dict[MediaType, dict] = {
         "real_provider": GMICloudVideoProvider,
         "model_setting": "gmi_video_model",
         "env_var": "GMI_VIDEO_MODEL",
+        # heygen-avatar-4 requires avatar_id + voice_id with no defaults of
+        # its own; these are GMI's own example IDs (docs.gmicloud.ai) so a
+        # brief alone is enough to generate something without extra UI.
+        "real_extra_params": {
+            "avatar_id": "Abigail_expressive_2024112501",
+            "voice_id": "2d5b0e6cf36f460aa7fc47e3eee4ba54",
+        },
     },
     "audio": {
         "modality": Modality.AUDIO,
         "mock_provider": MockAudioProvider,
-        "real_provider": GMICloudAudioProvider,
+        "real_provider": lambda api_key: _build_inworld_audio_provider(api_key),
         "model_setting": "gmi_audio_model",
         "env_var": "GMI_AUDIO_MODEL",
+        # inworld-tts-2 requires voice_id; "Dennis" is a real confirmed
+        # voice name from GMI's own docs example.
+        "real_extra_params": {"voice_id": "Dennis"},
     },
 }
 
@@ -78,10 +113,12 @@ class GenerateResponse(BaseModel):
     assets: list[AssetOut]
 
 
-def _build_provider(use_real: bool, media_type: MediaType) -> tuple[BaseProvider, str, Modality]:
+def _build_provider(
+    use_real: bool, media_type: MediaType
+) -> tuple[BaseProvider, str, Modality, dict]:
     cfg = _MEDIA_CONFIG[media_type]
     if not use_real:
-        return cfg["mock_provider"](), "mock-model", cfg["modality"]
+        return cfg["mock_provider"](), "mock-model", cfg["modality"], {}
     if not settings.gmi_ready:
         raise HTTPException(400, "GMI_API_KEY isn't set — can't use the real provider yet.")
     model = getattr(settings, cfg["model_setting"])
@@ -89,7 +126,8 @@ def _build_provider(use_real: bool, media_type: MediaType) -> tuple[BaseProvider
         raise HTTPException(
             400, f"Set {cfg['env_var']} in .env to a real GMI Cloud {media_type} model slug first."
         )
-    return cfg["real_provider"](api_key=settings.gmi_api_key), model, cfg["modality"]
+    provider = cfg["real_provider"](api_key=settings.gmi_api_key)
+    return provider, model, cfg["modality"], cfg["real_extra_params"]
 
 
 def _build_evaluator(brief: str) -> tuple[Evaluator, str]:
@@ -105,7 +143,7 @@ def health() -> dict:
 
 @app.post("/generate", response_model=GenerateResponse)
 def generate(req: GenerateRequest) -> GenerateResponse:
-    provider, model, modality = _build_provider(req.use_real_provider, req.media_type)
+    provider, model, modality, extra_params = _build_provider(req.use_real_provider, req.media_type)
     evaluator, judge_mode = _build_evaluator(req.brief)
 
     # MockProvider's asset URLs aren't real, fetchable files, so storing them
@@ -121,6 +159,7 @@ def generate(req: GenerateRequest) -> GenerateResponse:
             max_iterations=req.max_iterations,
             evaluator=evaluator,
             store=store,
+            **extra_params,
         )
     except Exception as exc:  # boundary: surface provider/storage failures as a clean 500
         raise HTTPException(500, str(exc)) from exc
