@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from genblaze_core.agents.evaluator import Evaluator
+from genblaze_core.models.enums import Modality
 from genblaze_core.providers.base import BaseProvider
-from genblaze_core.testing import MockProvider
-from genblaze_gmicloud import GMICloudImageProvider
+from genblaze_core.testing import MockAudioProvider, MockProvider, MockVideoProvider
+from genblaze_gmicloud import GMICloudAudioProvider, GMICloudImageProvider, GMICloudVideoProvider
 from pydantic import BaseModel, Field
 
 from .config import settings
@@ -19,13 +21,42 @@ app = FastAPI(title="TrustFrame")
 
 _FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
+MediaType = Literal["image", "video", "audio"]
+
+# One place mapping a media type to: its Modality, its mock stand-in, its
+# real GMICloud provider class, and which .env var holds the real model slug.
+_MEDIA_CONFIG: dict[MediaType, dict] = {
+    "image": {
+        "modality": Modality.IMAGE,
+        "mock_provider": MockProvider,
+        "real_provider": GMICloudImageProvider,
+        "model_setting": "gmi_image_model",
+        "env_var": "GMI_IMAGE_MODEL",
+    },
+    "video": {
+        "modality": Modality.VIDEO,
+        "mock_provider": MockVideoProvider,
+        "real_provider": GMICloudVideoProvider,
+        "model_setting": "gmi_video_model",
+        "env_var": "GMI_VIDEO_MODEL",
+    },
+    "audio": {
+        "modality": Modality.AUDIO,
+        "mock_provider": MockAudioProvider,
+        "real_provider": GMICloudAudioProvider,
+        "model_setting": "gmi_audio_model",
+        "env_var": "GMI_AUDIO_MODEL",
+    },
+}
+
 
 class GenerateRequest(BaseModel):
     brief: str = Field(min_length=1, max_length=2000)
+    media_type: MediaType = Field(default="image")
     max_iterations: int = Field(default=3, ge=1, le=5)
     use_real_provider: bool = Field(
         default=False,
-        description="If true, generate with the real GMI Cloud image model instead of MockProvider.",
+        description="If true, generate with the real GMI Cloud model instead of MockProvider.",
     )
 
 
@@ -47,16 +78,18 @@ class GenerateResponse(BaseModel):
     assets: list[AssetOut]
 
 
-def _build_provider(use_real: bool) -> tuple[BaseProvider, str]:
+def _build_provider(use_real: bool, media_type: MediaType) -> tuple[BaseProvider, str, Modality]:
+    cfg = _MEDIA_CONFIG[media_type]
     if not use_real:
-        return MockProvider(name="mock"), "mock-model"
+        return cfg["mock_provider"](), "mock-model", cfg["modality"]
     if not settings.gmi_ready:
         raise HTTPException(400, "GMI_API_KEY isn't set — can't use the real provider yet.")
-    if not settings.gmi_image_model:
+    model = getattr(settings, cfg["model_setting"])
+    if not model:
         raise HTTPException(
-            400, "Set GMI_IMAGE_MODEL in .env to a real GMI Cloud image model slug first."
+            400, f"Set {cfg['env_var']} in .env to a real GMI Cloud {media_type} model slug first."
         )
-    return GMICloudImageProvider(api_key=settings.gmi_api_key), settings.gmi_image_model
+    return cfg["real_provider"](api_key=settings.gmi_api_key), model, cfg["modality"]
 
 
 def _build_evaluator(brief: str) -> tuple[Evaluator, str]:
@@ -72,7 +105,7 @@ def health() -> dict:
 
 @app.post("/generate", response_model=GenerateResponse)
 def generate(req: GenerateRequest) -> GenerateResponse:
-    provider, model = _build_provider(req.use_real_provider)
+    provider, model, modality = _build_provider(req.use_real_provider, req.media_type)
     evaluator, judge_mode = _build_evaluator(req.brief)
 
     # MockProvider's asset URLs aren't real, fetchable files, so storing them
@@ -84,6 +117,7 @@ def generate(req: GenerateRequest) -> GenerateResponse:
             provider,
             model=model,
             brief=req.brief,
+            modality=modality,
             max_iterations=req.max_iterations,
             evaluator=evaluator,
             store=store,

@@ -32,7 +32,8 @@
   .badge.fail { background: #f8d7da; color: #58151c; }
   .meta { color: #555; font-size: 14px; margin: 10px 0; }
   .meta code { background: #f2f2f2; padding: 1px 5px; border-radius: 4px; }
-  .assets img { max-width: 100%; border-radius: 8px; margin-top: 10px; display: block; }
+  .assets img, .assets video { max-width: 100%; border-radius: 8px; margin-top: 10px; display: block; }
+  .assets audio { width: 100%; margin-top: 10px; display: block; }
   .asset-link { display: block; font-size: 13px; word-break: break-all; margin-top: 6px; }
   #error { color: #b00020; margin-top: 16px; display: none; }
 </style>
@@ -240,6 +241,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           brief,
+          media_type: fields.mediaType.toLowerCase(),
           max_iterations: parseInt(document.getElementById("maxIterations").value, 10),
           use_real_provider: document.getElementById("useRealProvider").checked,
         }),
@@ -265,6 +267,16 @@
           const img = document.createElement("img");
           img.src = asset.url;
           assetsEl.appendChild(img);
+        } else if (asset.media_type.startsWith("video/")) {
+          const video = document.createElement("video");
+          video.src = asset.url;
+          video.controls = true;
+          assetsEl.appendChild(video);
+        } else if (asset.media_type.startsWith("audio/")) {
+          const audio = document.createElement("audio");
+          audio.src = asset.url;
+          audio.controls = true;
+          assetsEl.appendChild(audio);
         }
         const link = document.createElement("a");
         link.href = asset.url;

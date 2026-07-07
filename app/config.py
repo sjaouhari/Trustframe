@@ -17,6 +17,8 @@ class Settings:
     b2_region: str | None = os.getenv("B2_REGION")
     gmi_api_key: str | None = os.getenv("GMI_API_KEY")
     gmi_image_model: str | None = os.getenv("GMI_IMAGE_MODEL")
+    gmi_video_model: str | None = os.getenv("GMI_VIDEO_MODEL")
+    gmi_audio_model: str | None = os.getenv("GMI_AUDIO_MODEL")
 
     @property
     def storage_ready(self) -> bool:
