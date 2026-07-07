@@ -4,14 +4,18 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 from genblaze_core.agents.evaluator import EvaluationResult, Evaluator
+from genblaze_core.exceptions import ProviderError
 from genblaze_core.pipeline.result import PipelineResult
 from genblaze_gmicloud import chat
 
 from .config import settings
 
-# Any GMI Cloud chat model id works here — swap freely, nothing else depends
-# on this choice. See https://api.gmi-serving.com/v1/models for the catalog.
-DEFAULT_JUDGE_MODEL = "deepseek-ai/DeepSeek-V3"
+# Must be vision-capable — the judge attaches generated images as
+# image_url content blocks, and a text-only model 400s on that ("Model
+# do not support image input"). Confirmed against GET
+# https://api.gmi-serving.com/v1/models (see examples/check_gmi.py) on
+# 2026-07-06 — re-check if this ever 404s.
+DEFAULT_JUDGE_MODEL = "openai/gpt-4o-mini"
 
 
 class JudgeVerdict(BaseModel):
@@ -57,14 +61,21 @@ class LLMJudgeEvaluator(Evaluator):
             if asset.media_type and asset.media_type.startswith("image/"):
                 content.append({"type": "image_url", "image_url": {"url": asset.url}})
 
-        response = chat(
-            self._model,
-            messages=[{"role": "user", "content": content}],
-            response_format=JudgeVerdict,
-            temperature=0,
-            max_tokens=500,
-            api_key=settings.gmi_api_key,
-        )
+        # The assets were already generated (and paid for) by the time we get
+        # here — a judge-call failure must not crash the whole AgentLoop and
+        # lose them. Fail closed (so a retry is attempted / the loop still
+        # completes and can store the result) instead of raising.
+        try:
+            response = chat(
+                self._model,
+                messages=[{"role": "user", "content": content}],
+                response_format=JudgeVerdict,
+                temperature=0,
+                max_tokens=500,
+                api_key=settings.gmi_api_key,
+            )
+        except ProviderError as exc:
+            return EvaluationResult(passed=False, feedback=f"Judge call failed: {exc}")
 
         try:
             verdict = JudgeVerdict.model_validate_json(response.text)
