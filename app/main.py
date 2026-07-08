@@ -17,6 +17,7 @@ from genblaze_core.providers.spec import ModelSpec
 from genblaze_core.testing import MockAudioProvider, MockProvider, MockVideoProvider
 from genblaze_gmicloud import GMICloudAudioProvider, GMICloudImageProvider, GMICloudVideoProvider
 from genblaze_gmicloud.models.audio import build_audio_registry
+from genblaze_gmicloud.models.video import build_video_registry
 from pydantic import BaseModel, Field
 
 from .config import settings
@@ -50,6 +51,35 @@ def _build_inworld_audio_provider(api_key: str | None) -> GMICloudAudioProvider:
     )
     return GMICloudAudioProvider(api_key=api_key, models=registry)
 
+
+def _build_pixverse_video_provider(api_key: str | None) -> GMICloudVideoProvider:
+    """GMICloudVideoProvider with a pixverse-v6-t2v override.
+
+    The SDK's built-in Pixverse family allowlist only adds "quality" beyond
+    the base video param surface — generate_audio_switch isn't in it, so
+    passing it gets silently dropped (a WARNING log, not an error).
+    Confirmed via prepare_payload(): a real generation came back with no
+    audio track despite the flag being set. Registering an exact-match
+    ModelSpec with an extended allowlist fixes it without touching the
+    SDK's shipped registry.
+    """
+    registry = build_video_registry()
+    surface = (
+        ParamSurface.for_modality(Modality.VIDEO)
+        .with_aliases(guidance_scale="cfg_scale")
+        .extend("cfg_scale", "quality", "generate_audio_switch", "generate_multi_clip_switch")
+    )
+    registry.register(
+        ModelSpec(
+            model_id="pixverse-v6-t2v",
+            modality=Modality.VIDEO,
+            extras={"envelope_key": "payload"},
+            **surface.build(),
+        )
+    )
+    return GMICloudVideoProvider(api_key=api_key, models=registry)
+
+
 # One place mapping a media type to: its Modality, its mock stand-in, its
 # real GMICloud provider class, and which .env var holds the real model slug.
 _MEDIA_CONFIG: dict[MediaType, dict] = {
@@ -64,7 +94,7 @@ _MEDIA_CONFIG: dict[MediaType, dict] = {
     "video": {
         "modality": Modality.VIDEO,
         "mock_provider": MockVideoProvider,
-        "real_provider": GMICloudVideoProvider,
+        "real_provider": lambda api_key: _build_pixverse_video_provider(api_key),
         "model_setting": "gmi_video_model",
         "env_var": "GMI_VIDEO_MODEL",
         "real_extra_params": lambda: _video_extra_params(),
@@ -94,7 +124,15 @@ def _video_extra_params() -> dict:
     # pixverse-v6-t2v: the docs list these as having defaults, but GMI's
     # backend actually rejects a submit missing them outright (confirmed via
     # a real request — a clean 400 with no generation cost, not a guess).
-    return {"duration": 5, "aspect_ratio": "16:9", "quality": "540p"}
+    # duration=15 is this model's hard max (1-15s per its own docs) — as
+    # close to "15-20s" as it can go. generate_audio_switch needs the
+    # registry override above or it's silently dropped.
+    return {
+        "duration": 15,
+        "aspect_ratio": "16:9",
+        "quality": "540p",
+        "generate_audio_switch": True,
+    }
 
 
 class GenerateRequest(BaseModel):
