@@ -18,8 +18,18 @@ from app.pipeline import generate_and_store
 BRIEF = "A red vintage bicycle leaning against a brick wall, golden-hour light."
 
 
+
+# 1x1 transparent PNG as a data: URI — the evaluator uses this as-is (no
+# fetch), keeping this test fully offline even though real assets normally
+# carry a hosted URL the evaluator downloads and re-embeds itself.
+_TINY_PNG_DATA_URI = (
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+    "+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
+
+
 def _mock_asset() -> Asset:
-    return Asset(url="https://mock.test/bike.png", media_type="image/png", sha256="a" * 64)
+    return Asset(url=_TINY_PNG_DATA_URI, media_type="image/png", sha256="a" * 64)
 
 
 def _judge_response(*, passed: bool, score: float, feedback: str) -> ChatResponse:

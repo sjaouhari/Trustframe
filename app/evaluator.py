@@ -1,22 +1,33 @@
 """LLM judge — scores a pipeline's generated assets against a creative brief."""
 from __future__ import annotations
 
+import base64
+import logging
+
+import httpx
 from pydantic import BaseModel, Field
 
 from genblaze_core.agents.evaluator import EvaluationResult, Evaluator
 from genblaze_core.exceptions import ProviderError
+from genblaze_core.models.asset import Asset
+from genblaze_core.models.step import Step
 from genblaze_core.pipeline.result import PipelineResult
 from genblaze_gmicloud import chat
 
 from .config import settings
 
-# Must be vision-capable — the judge attaches generated images as
-# image_url content blocks, and a text-only model 400s on that ("Model
-# do not support image input"). openai/gpt-4o-mini was tried first but
-# was persistently 429-overloaded on GMI's fleet on 2026-07-07; this one
-# was confirmed live (text + real image fetch+describe) the same day.
-# Fleet shifts — re-verify with examples/check_gmi.py if this ever fails.
+logger = logging.getLogger("trustframe.evaluator")
+
+# Handles text + vision + audio input, which is exactly what the judge needs
+# (image and audio assets both get attached below). openai/gpt-4o-mini was
+# tried first but was persistently 429-overloaded on GMI's fleet on
+# 2026-07-07; this one was confirmed live for text, real-image, and
+# real-audio understanding the same/next day (see examples/check_gmi.py to
+# re-verify — fleet shifts).
 DEFAULT_JUDGE_MODEL = "google/gemini-3.1-flash-lite-preview"
+
+# Timeout for the judge's own fetch of an asset it's about to embed.
+_ASSET_FETCH_TIMEOUT = 30.0
 
 
 class JudgeVerdict(BaseModel):
@@ -30,6 +41,14 @@ class JudgeVerdict(BaseModel):
 
 class LLMJudgeEvaluator(Evaluator):
     """Judges a PipelineResult's assets against ``brief`` using a GMI Cloud chat model.
+
+    Images and audio are embedded as base64 ``data:`` URIs rather than
+    passed as hosted links — B2's S3-compatible endpoint has no real
+    ``robots.txt`` (unauthenticated requests 403), which some providers'
+    crawlers (Gemini/Vertex AI) treat as "blocked" even though the asset
+    itself is presigned and fetchable. Embedding sidesteps that entirely:
+    we fetch the bytes ourselves (an authenticated/presigned GET, not a
+    crawl) and hand them to the model directly.
 
     Args:
         brief: The creative brief the generated assets are supposed to satisfy.
@@ -53,14 +72,16 @@ class LLMJudgeEvaluator(Evaluator):
         if result.failed_steps():
             return EvaluationResult(passed=False, feedback=result.error_summary())
 
-        assets = [asset for step in result.succeeded_steps() for asset in step.assets]
+        steps = result.succeeded_steps()
+        assets = [asset for step in steps for asset in step.assets]
         if not assets:
             return EvaluationResult(passed=False, feedback="No assets were generated.")
 
-        content: list[dict] = [{"type": "text", "text": self._build_prompt(assets)}]
+        content: list[dict] = [{"type": "text", "text": self._build_prompt(steps, assets)}]
         for asset in assets:
-            if asset.media_type and asset.media_type.startswith("image/"):
-                content.append({"type": "image_url", "image_url": {"url": asset.url}})
+            block = self._asset_content_block(asset)
+            if block is not None:
+                content.append(block)
 
         # The assets were already generated (and paid for) by the time we get
         # here — a judge-call failure must not crash the whole AgentLoop and
@@ -95,13 +116,51 @@ class LLMJudgeEvaluator(Evaluator):
             metadata={"issues": verdict.issues, "judge_model": response.model},
         )
 
-    def _build_prompt(self, assets: list) -> str:
+    def _asset_content_block(self, asset: Asset) -> dict | None:
+        media_type = asset.media_type or ""
+        if media_type.startswith("image/"):
+            data_uri = self._to_data_uri(asset.url, media_type)
+            return {"type": "image_url", "image_url": {"url": data_uri}} if data_uri else None
+        if media_type.startswith("audio/"):
+            data_uri = self._to_data_uri(asset.url, media_type)
+            if data_uri:
+                return {"type": "audio_url", "audio_url": {"url": data_uri, "media_type": media_type}}
+        return None
+
+    def _to_data_uri(self, url: str, media_type: str) -> str | None:
+        if url.startswith("data:"):
+            return url
+        try:
+            resp = httpx.get(url, timeout=_ASSET_FETCH_TIMEOUT)
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            # Degrade to text-only judging rather than failing the whole
+            # evaluation over one unfetchable asset.
+            logger.warning("Judge couldn't fetch asset %s: %s", url, exc)
+            return None
+        encoded = base64.b64encode(resp.content).decode()
+        return f"data:{media_type};base64,{encoded}"
+
+    def _build_prompt(self, steps: list[Step], assets: list[Asset]) -> str:
         asset_lines = "\n".join(f"- {a.media_type}: {a.url}" for a in assets)
+        scripts = [
+            script
+            for step in steps
+            if (script := (step.params.get("text") or step.params.get("input_text")))
+        ]
+        script_block = ""
+        if scripts:
+            script_block = "\n\nSpoken script (what the voice/avatar was told to say):\n" + "\n".join(
+                scripts
+            )
         return (
-            "You are a strict creative-quality judge. Score how well the "
-            "generated asset(s) below satisfy the brief.\n\n"
+            "You are a strict creative-quality judge. The asset(s) below are "
+            "attached directly to this message (as image or audio content) — "
+            "look at / listen to them yourself rather than guessing from the "
+            "URL or filename. Score how well they satisfy the brief.\n\n"
             f"Brief:\n{self._brief}\n\n"
-            f"Generated asset(s):\n{asset_lines}\n\n"
+            f"Generated asset(s):\n{asset_lines}"
+            f"{script_block}\n\n"
             "Respond with JSON only: passed (bool), score (0.0-1.0), "
             "feedback (short, actionable), issues (list of specific problems, "
             "empty if none)."
