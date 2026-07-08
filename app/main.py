@@ -1,10 +1,13 @@
 """FastAPI backend — submit a brief, get back a judged, provenance-stamped asset."""
 from __future__ import annotations
 
+import threading
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from genblaze_core.agents.evaluator import Evaluator
 from genblaze_core.models.enums import Modality
@@ -122,6 +125,29 @@ class GenerateResponse(BaseModel):
     assets: list[AssetOut]
 
 
+JobState = Literal["queued", "running", "succeeded", "failed"]
+
+
+class Job(BaseModel):
+    job_id: str
+    status: JobState
+    created_at: datetime
+    result: GenerateResponse | None = None
+    error: str | None = None
+
+
+# Generation (especially video) can run for minutes — long enough that a
+# single held-open HTTP request over a tunnel/flaky connection can get
+# dropped mid-flight with nothing to show for it (confirmed: a real video
+# request's connection died ~7 min in with no response ever reaching the
+# browser). /generate now just queues a job and returns immediately; the
+# frontend polls /jobs/{id}, so a dropped poll just retries on the next
+# tick instead of losing the whole result. In-memory only — fine for a
+# single-process demo; jobs don't survive a server restart.
+_jobs: dict[str, Job] = {}
+_jobs_lock = threading.Lock()
+
+
 def _build_provider(
     use_real: bool, media_type: MediaType
 ) -> tuple[BaseProvider, str, Modality, dict]:
@@ -150,8 +176,67 @@ def health() -> dict:
     return {"storage_ready": settings.storage_ready, "gmi_ready": settings.gmi_ready}
 
 
-@app.post("/generate", response_model=GenerateResponse)
-def generate(req: GenerateRequest) -> GenerateResponse:
+def _run_generation_job(
+    job_id: str,
+    provider: BaseProvider,
+    *,
+    model: str,
+    brief: str,
+    modality: Modality,
+    max_iterations: int,
+    evaluator: Evaluator,
+    judge_mode: str,
+    store: bool,
+    write_script: bool,
+    extra_params: dict,
+) -> None:
+    with _jobs_lock:
+        _jobs[job_id].status = "running"
+
+    try:
+        result = generate_and_store(
+            provider,
+            model=model,
+            brief=brief,
+            modality=modality,
+            max_iterations=max_iterations,
+            evaluator=evaluator,
+            store=store,
+            write_script=write_script,
+            **extra_params,
+        )
+    except Exception as exc:  # boundary: surface provider/storage failures on the job record
+        with _jobs_lock:
+            _jobs[job_id].status = "failed"
+            _jobs[job_id].error = str(exc)
+        return
+
+    last_evaluation = result.iterations[-1].evaluation
+    assets = [
+        AssetOut(url=asset.url, media_type=asset.media_type, sha256=asset.sha256)
+        for step in result.final.run.steps
+        for asset in step.assets
+    ]
+    response = GenerateResponse(
+        passed=result.passed,
+        score=last_evaluation.score,
+        feedback=last_evaluation.feedback,
+        judge_mode=judge_mode,
+        iterations=len(result.iterations),
+        total_cost_usd=result.total_cost_usd,
+        run_id=result.final.run.run_id,
+        canonical_hash=result.final.manifest.canonical_hash,
+        assets=assets,
+    )
+    with _jobs_lock:
+        _jobs[job_id].status = "succeeded"
+        _jobs[job_id].result = response
+
+
+@app.post("/generate", status_code=202)
+def generate(req: GenerateRequest, background_tasks: BackgroundTasks) -> dict:
+    # Fail fast, synchronously, on cheap config problems (missing key/model
+    # slug) — no reason to make the caller poll a job for those.
     provider, model, modality, extra_params = _build_provider(req.use_real_provider, req.media_type)
     evaluator, judge_mode = _build_evaluator(req.brief)
 
@@ -166,38 +251,34 @@ def generate(req: GenerateRequest) -> GenerateResponse:
         req.media_type == "audio" or (req.media_type == "video" and "avatar_id" in extra_params)
     )
 
-    try:
-        result = generate_and_store(
-            provider,
-            model=model,
-            brief=req.brief,
-            modality=modality,
-            max_iterations=req.max_iterations,
-            evaluator=evaluator,
-            store=store,
-            write_script=write_script,
-            **extra_params,
-        )
-    except Exception as exc:  # boundary: surface provider/storage failures as a clean 500
-        raise HTTPException(500, str(exc)) from exc
+    job_id = str(uuid.uuid4())
+    with _jobs_lock:
+        _jobs[job_id] = Job(job_id=job_id, status="queued", created_at=datetime.now(timezone.utc))
 
-    last_evaluation = result.iterations[-1].evaluation
-    assets = [
-        AssetOut(url=asset.url, media_type=asset.media_type, sha256=asset.sha256)
-        for step in result.final.run.steps
-        for asset in step.assets
-    ]
-    return GenerateResponse(
-        passed=result.passed,
-        score=last_evaluation.score,
-        feedback=last_evaluation.feedback,
+    background_tasks.add_task(
+        _run_generation_job,
+        job_id,
+        provider,
+        model=model,
+        brief=req.brief,
+        modality=modality,
+        max_iterations=req.max_iterations,
+        evaluator=evaluator,
         judge_mode=judge_mode,
-        iterations=len(result.iterations),
-        total_cost_usd=result.total_cost_usd,
-        run_id=result.final.run.run_id,
-        canonical_hash=result.final.manifest.canonical_hash,
-        assets=assets,
+        store=store,
+        write_script=write_script,
+        extra_params=extra_params,
     )
+    return {"job_id": job_id}
+
+
+@app.get("/jobs/{job_id}", response_model=Job)
+def job_status(job_id: str) -> Job:
+    with _jobs_lock:
+        job = _jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, "Unknown job id.")
+    return job
 
 
 @app.get("/")

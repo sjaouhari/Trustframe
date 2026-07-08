@@ -214,7 +214,84 @@
     document.getElementById(id).addEventListener("input", refreshPreview);
   });
 
-  // --- Submit --------------------------------------------------------------
+  // --- Submit + job polling -------------------------------------------------
+  //
+  // /generate queues a job and returns immediately (job_id); the actual
+  // generation can take minutes (video especially), which is too long to
+  // hold one HTTP request open reliably over a tunnel/flaky connection —
+  // that connection dying mid-wait loses the whole result with nothing to
+  // show for it. Polling /jobs/{id} instead means a single dropped poll
+  // just retries on the next tick.
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function renderResult(result) {
+    const badge = document.getElementById("passBadge");
+    badge.textContent = result.passed ? "PASSED" : "FAILED";
+    badge.className = "badge " + (result.passed ? "pass" : "fail");
+    document.getElementById("score").textContent = result.score ?? "n/a";
+    document.getElementById("iterations").textContent = result.iterations;
+    document.getElementById("cost").textContent = "$" + result.total_cost_usd.toFixed(4);
+    document.getElementById("judgeMode").textContent = result.judge_mode;
+    document.getElementById("feedback").textContent = result.feedback || "";
+    document.getElementById("runId").textContent = result.run_id;
+    document.getElementById("hash").textContent = result.canonical_hash;
+
+    const assetsEl = document.getElementById("assets");
+    assetsEl.innerHTML = "";
+    for (const asset of result.assets) {
+      if (asset.media_type.startsWith("image/")) {
+        const img = document.createElement("img");
+        img.src = asset.url;
+        assetsEl.appendChild(img);
+      } else if (asset.media_type.startsWith("video/")) {
+        const video = document.createElement("video");
+        video.src = asset.url;
+        video.controls = true;
+        assetsEl.appendChild(video);
+      } else if (asset.media_type.startsWith("audio/")) {
+        const audio = document.createElement("audio");
+        audio.src = asset.url;
+        audio.controls = true;
+        assetsEl.appendChild(audio);
+      }
+      const link = document.createElement("a");
+      link.href = asset.url;
+      link.textContent = asset.url;
+      link.className = "asset-link";
+      link.target = "_blank";
+      assetsEl.appendChild(link);
+    }
+
+    document.getElementById("result").style.display = "block";
+  }
+
+  async function pollJob(jobId, btn, startedAt) {
+    const POLL_INTERVAL_MS = 3000;
+    while (true) {
+      await sleep(POLL_INTERVAL_MS);
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+
+      let resp;
+      try {
+        resp = await fetch(`/jobs/${jobId}`);
+      } catch (networkErr) {
+        // Transient blip (tunnel hiccup, etc.) — the job keeps running
+        // server-side regardless; just try again next tick.
+        btn.textContent = `Generating… (${elapsed}s, reconnecting…)`;
+        continue;
+      }
+      if (!resp.ok) {
+        btn.textContent = `Generating… (${elapsed}s, reconnecting…)`;
+        continue;
+      }
+
+      const job = await resp.json();
+      if (job.status === "succeeded") return job.result;
+      if (job.status === "failed") throw new Error(job.error || "Generation failed.");
+      btn.textContent = `${job.status === "running" ? "Generating" : "Queued"}… (${elapsed}s)`;
+    }
+  }
 
   document.getElementById("submit").addEventListener("click", async () => {
     const errorEl = document.getElementById("error");
@@ -233,7 +310,7 @@
 
     const btn = document.getElementById("submit");
     btn.disabled = true;
-    btn.textContent = "Generating…";
+    btn.textContent = "Queuing…";
 
     try {
       const resp = await fetch("/generate", {
@@ -249,44 +326,8 @@
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.detail || "Request failed");
 
-      const badge = document.getElementById("passBadge");
-      badge.textContent = data.passed ? "PASSED" : "FAILED";
-      badge.className = "badge " + (data.passed ? "pass" : "fail");
-      document.getElementById("score").textContent = data.score ?? "n/a";
-      document.getElementById("iterations").textContent = data.iterations;
-      document.getElementById("cost").textContent = "$" + data.total_cost_usd.toFixed(4);
-      document.getElementById("judgeMode").textContent = data.judge_mode;
-      document.getElementById("feedback").textContent = data.feedback || "";
-      document.getElementById("runId").textContent = data.run_id;
-      document.getElementById("hash").textContent = data.canonical_hash;
-
-      const assetsEl = document.getElementById("assets");
-      assetsEl.innerHTML = "";
-      for (const asset of data.assets) {
-        if (asset.media_type.startsWith("image/")) {
-          const img = document.createElement("img");
-          img.src = asset.url;
-          assetsEl.appendChild(img);
-        } else if (asset.media_type.startsWith("video/")) {
-          const video = document.createElement("video");
-          video.src = asset.url;
-          video.controls = true;
-          assetsEl.appendChild(video);
-        } else if (asset.media_type.startsWith("audio/")) {
-          const audio = document.createElement("audio");
-          audio.src = asset.url;
-          audio.controls = true;
-          assetsEl.appendChild(audio);
-        }
-        const link = document.createElement("a");
-        link.href = asset.url;
-        link.textContent = asset.url;
-        link.className = "asset-link";
-        link.target = "_blank";
-        assetsEl.appendChild(link);
-      }
-
-      resultEl.style.display = "block";
+      const result = await pollJob(data.job_id, btn, Date.now());
+      renderResult(result);
     } catch (err) {
       errorEl.textContent = err.message;
       errorEl.style.display = "block";
