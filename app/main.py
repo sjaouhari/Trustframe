@@ -80,20 +80,18 @@ _MEDIA_CONFIG: dict[MediaType, dict] = {
 
 
 def _video_extra_params() -> dict:
-    """heygen-avatar-4 requires avatar_id + voice_id specific to your HeyGen
-    library — GMI's docs example IDs are a different account's and 400/fail
-    for everyone else (confirmed: two real attempts both failed with them).
-    Set GMI_AVATAR_ID / GMI_AVATAR_VOICE_ID in .env with real ones from the
-    "Try it now" playground on the heygen-avatar-4 page in GMI's console.
+    """Only avatar/lip-sync video models (e.g. heygen-avatar-4) need
+    avatar_id + voice_id. Pure text-to-video models (e.g. pixverse-v6-t2v,
+    the current GMI_VIDEO_MODEL) need nothing beyond the brief itself, so
+    this is opt-in: set GMI_AVATAR_ID / GMI_AVATAR_VOICE_ID in .env only if
+    GMI_VIDEO_MODEL is switched to an avatar-style model.
     """
-    if not settings.gmi_avatar_id or not settings.gmi_avatar_voice_id:
-        raise HTTPException(
-            400,
-            "Set GMI_AVATAR_ID and GMI_AVATAR_VOICE_ID in .env to real IDs from "
-            "your HeyGen avatar library first (see the heygen-avatar-4 'Try it "
-            "now' playground in GMI's console).",
-        )
-    return {"avatar_id": settings.gmi_avatar_id, "voice_id": settings.gmi_avatar_voice_id}
+    if settings.gmi_avatar_id and settings.gmi_avatar_voice_id:
+        return {"avatar_id": settings.gmi_avatar_id, "voice_id": settings.gmi_avatar_voice_id}
+    # pixverse-v6-t2v: the docs list these as having defaults, but GMI's
+    # backend actually rejects a submit missing them outright (confirmed via
+    # a real request — a clean 400 with no generation cost, not a guess).
+    return {"duration": 5, "aspect_ratio": "16:9", "quality": "540p"}
 
 
 class GenerateRequest(BaseModel):
@@ -161,9 +159,12 @@ def generate(req: GenerateRequest) -> GenerateResponse:
     # would just fail the B2 upload — only persist real generations.
     store = req.use_real_provider and settings.storage_ready
     # Only worth an extra LLM call when something will actually speak the
-    # result — skip it for image, and for mock runs where the "generation"
-    # ignores the text anyway.
-    write_script = req.use_real_provider and req.media_type in ("audio", "video")
+    # result: audio (always spoken) and avatar-style video (speaks
+    # input_text). A pure text-to-video model like pixverse-v6-t2v wants a
+    # visual scene description as its prompt, not a spoken ad script.
+    write_script = req.use_real_provider and (
+        req.media_type == "audio" or (req.media_type == "video" and "avatar_id" in extra_params)
+    )
 
     try:
         result = generate_and_store(
