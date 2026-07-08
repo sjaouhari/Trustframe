@@ -42,8 +42,8 @@ class JudgeVerdict(BaseModel):
 class LLMJudgeEvaluator(Evaluator):
     """Judges a PipelineResult's assets against ``brief`` using a GMI Cloud chat model.
 
-    Images and audio are embedded as base64 ``data:`` URIs rather than
-    passed as hosted links — B2's S3-compatible endpoint has no real
+    Images, audio, and video are embedded as base64 ``data:`` URIs rather
+    than passed as hosted links — B2's S3-compatible endpoint has no real
     ``robots.txt`` (unauthenticated requests 403), which some providers'
     crawlers (Gemini/Vertex AI) treat as "blocked" even though the asset
     itself is presigned and fetchable. Embedding sidesteps that entirely:
@@ -125,6 +125,10 @@ class LLMJudgeEvaluator(Evaluator):
             data_uri = self._to_data_uri(asset.url, media_type)
             if data_uri:
                 return {"type": "audio_url", "audio_url": {"url": data_uri, "media_type": media_type}}
+        if media_type.startswith("video/"):
+            data_uri = self._to_data_uri(asset.url, media_type)
+            if data_uri:
+                return {"type": "video_url", "video_url": {"url": data_uri, "media_type": media_type}}
         return None
 
     def _to_data_uri(self, url: str, media_type: str) -> str | None:
