@@ -160,6 +160,10 @@ def generate(req: GenerateRequest) -> GenerateResponse:
     # MockProvider's asset URLs aren't real, fetchable files, so storing them
     # would just fail the B2 upload — only persist real generations.
     store = req.use_real_provider and settings.storage_ready
+    # Only worth an extra LLM call when something will actually speak the
+    # result — skip it for image, and for mock runs where the "generation"
+    # ignores the text anyway.
+    write_script = req.use_real_provider and req.media_type in ("audio", "video")
 
     try:
         result = generate_and_store(
@@ -170,6 +174,7 @@ def generate(req: GenerateRequest) -> GenerateResponse:
             max_iterations=req.max_iterations,
             evaluator=evaluator,
             store=store,
+            write_script=write_script,
             **extra_params,
         )
     except Exception as exc:  # boundary: surface provider/storage failures as a clean 500
