@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from .config import settings
 from .evaluator import LLMJudgeEvaluator, NoJudgeEvaluator
 from .pipeline import generate_and_store
+from .pricing import estimate_total_cost
 
 app = FastAPI(title="TrustFrame")
 
@@ -255,13 +256,19 @@ def _run_generation_job(
         for step in result.final.run.steps
         for asset in step.assets
     ]
+    # result.total_cost_usd sums step.cost_usd, which GMI's real providers
+    # never populate — always reads $0 regardless of actual spend. Estimate
+    # from published per-model pricing instead, across every retry attempt
+    # (each one is separately billed, not just the final one).
+    all_steps = [step for iteration in result.iterations for step in iteration.result.run.steps]
+    estimated_cost = estimate_total_cost(all_steps)
     response = GenerateResponse(
         passed=result.passed,
         score=last_evaluation.score,
         feedback=last_evaluation.feedback,
         judge_mode=judge_mode,
         iterations=len(result.iterations),
-        total_cost_usd=result.total_cost_usd,
+        total_cost_usd=estimated_cost,
         run_id=result.final.run.run_id,
         canonical_hash=result.final.manifest.canonical_hash,
         assets=assets,
