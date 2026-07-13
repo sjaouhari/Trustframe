@@ -6,40 +6,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <style>
   :root {
-    --bg: #0D0F10;
-    --grid-line: rgba(255,255,255,.03);
-    --surface: #15181A;
-    --surface-2: #1B1F21;
-    --border: #262B2E;
-    --border-soft: #202426;
-    --text-1: #E9E6DF;
-    --text-2: #868D92;
-    --text-3: #565B5E;
-    --amber: #E7A33C;
-    --amber-dim: #6B5228;
-    --cyan: #4FD1D9;
-    --success: #5CB37B;
-    --danger: #E0574C;
+    --bg: #F4F0E6;
+    --surface: #FBF9F2;
+    --surface-2: #F6F1E4;
+    --border: #D8D2C0;
+    --border-soft: #E4DFCF;
+    --text-1: #1C1A16;
+    --text-2: #6B6558;
+    --text-3: #948C78;
+    --accent: #9C6B30;
+    --accent-soft: #C9AD82;
+    --success: #2F4A3C;
+    --success-bg: #E4EAE0;
+    --danger: #7A2E22;
+    --danger-bg: #F1E3DE;
     --radius: 3px;
+    --font-serif: "Iowan Old Style", "Palatino Linotype", "URW Palladio L", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
     --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-    --font-mono: ui-monospace, "Cascadia Code", "Cascadia Mono", Consolas, "SFMono-Regular", "Roboto Mono", "Liberation Mono", monospace;
+    --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Courier New", monospace;
   }
-  @media (prefers-color-scheme: light) {
+  @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #F2F0EA;
-      --grid-line: rgba(0,0,0,.045);
-      --surface: #FFFFFF;
-      --surface-2: #FAF8F3;
-      --border: #D8D4CB;
-      --border-soft: #E4E1D8;
-      --text-1: #16181A;
-      --text-2: #5B5F62;
-      --text-3: #8A8E90;
-      --amber: #A85E17;
-      --amber-dim: #D9BE93;
-      --cyan: #0E7C86;
-      --success: #2F8F52;
-      --danger: #B33A30;
+      --bg: #17140F;
+      --surface: #211D16;
+      --surface-2: #262019;
+      --border: #3A342A;
+      --border-soft: #332D22;
+      --text-1: #EDE7D8;
+      --text-2: #A79F8C;
+      --text-3: #7D7660;
+      --accent: #C99A4B;
+      --accent-soft: #8A6A35;
+      --success: #9FC7AE;
+      --success-bg: #26362B;
+      --danger: #E3AFA0;
+      --danger-bg: #33221B;
     }
   }
 
@@ -47,139 +48,137 @@
 
   body {
     margin: 0;
-    padding: 48px 16px 96px;
-    background-color: var(--bg);
-    background-image:
-      linear-gradient(var(--grid-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-    background-size: 24px 24px;
+    padding: 56px 20px 100px;
+    background: var(--bg);
     color: var(--text-1);
+    font-family: var(--font-serif);
+  }
+
+  .page { max-width: 720px; margin: 0 auto; }
+
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* ---------------------------------------------------------------- masthead */
+
+  .rule { height: 1px; background: var(--border); }
+  .rule.double { height: 3px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: transparent; }
+
+  .eyebrow {
+    text-align: center;
     font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 14px 0;
   }
 
-  .console { max-width: 760px; margin: 0 auto; }
-
-  code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-
-  /* ---------------------------------------------------------------- header */
-
-  .chrome {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border);
-  }
-  .wordmark-block { display: flex; align-items: center; gap: 12px; }
-  .logo-slot {
-    width: 32px; height: 32px;
-    border-top: 2px solid var(--amber);
-    border-left: 2px solid var(--amber);
+  .wordmark-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 14px; }
+  .seal-slot {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--accent-soft);
+    box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--accent-soft);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+    color: var(--accent-soft);
     flex: none;
   }
   .wordmark {
-    font-size: 19px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
+    font-family: var(--font-serif);
+    font-size: 40px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    margin: 0;
     color: var(--text-1);
   }
-  .wordmark .bracket { color: var(--amber); font-weight: 400; margin-left: 4px; }
-
-  .status-leds { display: flex; gap: 16px; }
-  .led {
-    display: flex; align-items: center; gap: 6px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    color: var(--text-2);
-  }
-  .led-dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--text-3);
-    box-shadow: none;
-  }
-  .led.ready .led-dot { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
-  .led.down .led-dot { background: var(--danger); }
 
   .tagline {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.12em;
+    text-align: center;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 16px;
     color: var(--text-2);
-    text-transform: uppercase;
-    margin: 10px 2px 32px;
+    margin: 16px 0 6px;
+  }
+  .intro {
+    text-align: center;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-3);
+    max-width: 480px;
+    margin: 0 auto 40px;
   }
 
   .banner {
     display: none;
+    margin: 0 0 28px;
     padding: 10px 14px;
-    margin-bottom: 24px;
-    border: 1px solid var(--amber-dim);
-    border-left: 3px solid var(--amber);
+    border: 1px solid var(--accent-soft);
+    border-left: 3px solid var(--accent);
     background: var(--surface-2);
     color: var(--text-1);
+    font-family: var(--font-sans);
     font-size: 13px;
     border-radius: var(--radius);
   }
 
-  /* ---------------------------------------------------------------- trace */
+  /* ---------------------------------------------------------------- dossier */
 
-  .trace { position: relative; padding-left: 34px; }
-  .trace-rail {
+  .dossier { position: relative; padding-left: 56px; margin-bottom: 8px; }
+  .dossier-rail {
     position: absolute;
-    left: 9px; top: 6px; bottom: 6px;
-    width: 2px;
+    left: 20px; top: 4px; bottom: 4px;
+    width: 1px;
     background: var(--border);
   }
-  .trace-rail-fill {
+  .dossier-rail-fill {
     position: absolute;
     left: 0; top: 0;
     width: 100%;
     height: 0%;
-    background: var(--amber);
+    background: var(--accent);
     transition: height 0.5s ease;
-    box-shadow: 0 0 8px var(--amber);
   }
 
-  .step { position: relative; margin-bottom: 28px; }
-  .step-index {
+  .lot { position: relative; margin-bottom: 30px; }
+  .lot-num {
     position: absolute;
-    left: -34px; top: 2px;
-    width: 20px; height: 20px;
-    display: flex; align-items: center; justify-content: center;
-    border-radius: 50%;
-    border: 2px solid var(--border);
-    background: var(--bg);
+    left: -56px; top: 3px;
+    width: 40px;
+    text-align: right;
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
     color: var(--text-3);
-    transition: border-color 0.4s ease, color 0.4s ease;
+    transition: color 0.4s ease;
   }
-  .step-index.complete { border-color: var(--amber); color: var(--amber); }
-  .step-index.pulse { animation: stepPulse 0.5s ease; }
-  @keyframes stepPulse {
-    0% { text-shadow: 0 0 0 var(--amber); }
-    40% { text-shadow: 0 0 8px var(--amber); }
-    100% { text-shadow: 0 0 0 var(--amber); }
+  .lot-num.complete { color: var(--accent); }
+  .lot-num.pulse { animation: numPulse 0.6s ease; }
+  @keyframes numPulse {
+    0% { text-shadow: 0 0 0 var(--accent); }
+    40% { text-shadow: 0 0 6px var(--accent); }
+    100% { text-shadow: 0 0 0 var(--accent); }
   }
 
-  .step-body label {
+  .lot-body label {
     display: block;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 11px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--text-2);
-    margin-bottom: 8px;
+    margin-bottom: 9px;
   }
-  .step-body .hint { text-transform: none; letter-spacing: 0; color: var(--text-3); font-family: var(--font-sans); }
+  .lot-body .hint { text-transform: none; letter-spacing: 0; color: var(--text-3); }
 
   textarea, input[type="text"] {
     width: 100%;
     font: inherit;
+    font-family: var(--font-sans);
     font-size: 14px;
     color: var(--text-1);
     background: var(--surface);
@@ -188,11 +187,8 @@
     padding: 10px 12px;
     transition: border-color 0.15s ease;
   }
-  textarea { min-height: 80px; resize: vertical; font-family: var(--font-sans); }
-  input[type="text"]:focus, textarea:focus {
-    outline: none;
-    border-color: var(--amber);
-  }
+  textarea { min-height: 78px; resize: vertical; }
+  input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--accent); }
   input[type="text"]::placeholder, textarea::placeholder { color: var(--text-3); }
 
   #businessOtherInput { margin-top: 10px; display: none; }
@@ -201,84 +197,73 @@
 
   .pills { display: flex; flex-wrap: wrap; gap: 8px; }
   .pill {
+    position: relative;
+    overflow: hidden;
     padding: 8px 14px;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 999px;
     background: var(--surface);
     font: inherit;
+    font-family: var(--font-sans);
     font-size: 13px;
     color: var(--text-1);
     cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
   }
-  .pill:hover { border-color: var(--amber-dim); }
-  .pill.selected {
-    background: var(--amber);
-    color: #16110a;
-    border-color: var(--amber);
-    font-weight: 600;
-    animation: pillSnap 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  .pill:hover { border-color: var(--accent-soft); }
+  .pill:active { transform: scale(0.96); }
+  .pill.selected { background: var(--accent); color: var(--surface); border-color: var(--accent); font-weight: 600; }
+  .pill .bleed {
+    position: absolute;
+    left: var(--bx, 50%); top: var(--by, 50%);
+    width: 10px; height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.45;
+    pointer-events: none;
+    animation: bleed 0.4s ease-out forwards;
   }
-  @keyframes pillSnap {
-    0% { transform: scale(1); }
-    45% { transform: scale(0.96); }
-    75% { transform: scale(1.04); }
-    100% { transform: scale(1); }
-  }
+  @keyframes bleed { to { transform: translate(-50%, -50%) scale(9); opacity: 0; } }
 
-  /* ---------------------------------------------------------------- readout */
+  /* ---------------------------------------------------------------- pull-quote */
 
-  .readout-panel {
-    margin: 36px 0 28px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    border-radius: var(--radius);
-    padding: 14px 16px;
-  }
-  .readout-label {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.12em;
+  .pull-quote-wrap { margin: 40px 0 32px; }
+  .pull-quote-label {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
     color: var(--text-3);
-    margin-bottom: 8px;
+    margin-bottom: 10px;
   }
-  .readout {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 1.6;
+  .pull-quote {
+    margin: 0;
+    padding-left: 18px;
+    border-left: 2px solid var(--accent);
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 16px;
+    line-height: 1.65;
     color: var(--text-1);
-    min-height: 22px;
+    min-height: 26px;
+    transition: opacity 0.15s ease;
   }
-  .readout.empty { color: var(--text-3); }
-  .readout::after {
-    content: "";
-    display: inline-block;
-    width: 7px; height: 14px;
-    margin-left: 2px;
-    background: var(--amber);
-    vertical-align: text-bottom;
-    animation: cursorBlink 1s step-end infinite;
-  }
-  @keyframes cursorBlink { 50% { opacity: 0; } }
+  .pull-quote.empty { color: var(--text-3); font-style: normal; font-family: var(--font-sans); font-size: 13px; }
 
   /* ---------------------------------------------------------------- controls */
 
-  .controls-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 32px;
-    margin-bottom: 28px;
-  }
+  .controls-row { display: flex; flex-wrap: wrap; gap: 32px; margin: 32px 0 28px; }
   .control-label {
     display: block;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 11px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--text-2);
-    margin-bottom: 8px;
+    margin-bottom: 9px;
   }
-  .segmented { display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; width: fit-content; }
+  .segmented { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; width: fit-content; }
   .seg {
     font: inherit;
     font-family: var(--font-mono);
@@ -291,7 +276,7 @@
     cursor: pointer;
   }
   .seg:last-child { border-right: none; }
-  .seg.selected { background: var(--amber); color: #16110a; font-weight: 600; }
+  .seg.selected { background: var(--accent); color: var(--surface); font-weight: 600; }
 
   .switch { display: inline-block; position: relative; cursor: pointer; }
   .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -312,30 +297,33 @@
     background: var(--text-3);
     transition: transform 0.2s ease, background 0.2s ease;
   }
-  .switch input:checked + .switch-track { border-color: var(--amber); }
-  .switch input:checked + .switch-track .switch-thumb { transform: translateX(20px); background: var(--amber); }
+  .switch input:checked + .switch-track { border-color: var(--accent); }
+  .switch input:checked + .switch-track .switch-thumb { transform: translateX(20px); background: var(--accent); }
   .switch input:disabled + .switch-track { opacity: 0.4; cursor: not-allowed; }
 
   /* ---------------------------------------------------------------- button */
 
-  .execute-btn {
+  .generate-btn {
+    position: relative;
+    overflow: hidden;
     display: block;
     width: 100%;
-    padding: 14px 20px;
+    padding: 15px 20px;
     font: inherit;
-    font-family: var(--font-mono);
-    font-size: 13px;
+    font-family: var(--font-sans);
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: 0.14em;
-    background: transparent;
-    color: var(--amber);
-    border: 1px solid var(--amber);
+    letter-spacing: 0.04em;
+    background: var(--text-1);
+    color: var(--bg);
+    border: none;
     border-radius: var(--radius);
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: transform 0.08s ease, opacity 0.15s ease;
   }
-  .execute-btn:hover:not(:disabled) { background: var(--amber); color: #16110a; }
-  .execute-btn:disabled { border-color: var(--border); color: var(--text-3); cursor: not-allowed; }
+  .generate-btn:active:not(:disabled) { transform: scale(0.98); }
+  .generate-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .generate-btn .bleed { background: var(--bg); opacity: 0.25; }
 
   /* ---------------------------------------------------------------- error */
 
@@ -345,8 +333,9 @@
     padding: 10px 14px;
     border: 1px solid var(--danger);
     border-left: 3px solid var(--danger);
-    background: var(--surface-2);
+    background: var(--danger-bg);
     color: var(--danger);
+    font-family: var(--font-sans);
     font-size: 13px;
     border-radius: var(--radius);
   }
@@ -355,269 +344,276 @@
 
   .wait-panel {
     display: none;
-    margin-top: 24px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
+    margin-top: 26px;
+    padding: 20px 22px;
+    border: 1px solid var(--border-soft);
+    background: var(--surface);
     border-radius: var(--radius);
-    overflow: hidden;
   }
-  .wait-scan {
-    height: 2px;
-    background: linear-gradient(90deg, transparent, var(--amber), transparent);
-    background-size: 50% 100%;
-    animation: scanSweep 1.8s ease-in-out infinite;
-  }
-  @keyframes scanSweep {
-    0% { background-position: -50% 0; }
-    100% { background-position: 150% 0; }
-  }
-
-  .wait-row { display: flex; align-items: center; gap: 16px; padding: 16px 16px 10px; }
-  .wave { flex: 1; display: flex; align-items: center; gap: 2px; height: 28px; }
-  .wave span {
-    flex: 1;
-    background: var(--amber-dim);
-    height: 15%;
-    border-radius: 1px;
-    animation: waveBeat 1.2s ease-in-out infinite;
-    animation-delay: calc(var(--i) * 30ms);
-  }
-  @keyframes waveBeat {
-    0%, 100% { transform: scaleY(0.15); }
-    50% { transform: scaleY(1); }
-  }
-  .timer {
-    font-family: var(--font-mono);
+  .wait-status {
+    font-family: var(--font-serif);
+    font-style: italic;
     font-size: 15px;
     color: var(--text-1);
-    font-variant-numeric: tabular-nums;
-    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
   }
-  .heartbeat-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
-  .heartbeat-dot.pulse { animation: heartbeatPulse 0.6s ease-out; }
-  @keyframes heartbeatPulse {
-    0% { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
-    100% { background: var(--text-3); box-shadow: none; }
-  }
-
-  .log {
-    max-height: 140px;
-    overflow-y: auto;
-    padding: 4px 16px 16px;
+  .wait-meta {
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 10px;
     font-family: var(--font-mono);
     font-size: 12px;
-    line-height: 1.8;
+    color: var(--text-3);
   }
-  .log-line { color: var(--text-1); white-space: pre-wrap; word-break: break-word; }
+  .wait-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); }
+  .wait-dot.pulse { animation: dotPulse 0.6s ease-out; }
+  @keyframes dotPulse {
+    0% { background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+    100% { background: var(--text-3); box-shadow: none; }
+  }
+  .wait-rail { position: relative; height: 1px; background: var(--border); margin-top: 16px; overflow: hidden; }
+  .wait-rail-dot {
+    position: absolute; top: -2px; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent);
+    animation: travel 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes travel { from { left: 0%; } to { left: calc(100% - 5px); } }
+
+  .log { margin-top: 14px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.9; max-height: 100px; overflow-y: auto; }
+  .log-line { color: var(--text-2); }
   .log-line.dim { color: var(--text-3); }
 
   /* ---------------------------------------------------------------- result */
 
-  #result { display: none; margin-top: 28px; }
-  #result.enter { animation: panelEnter 0.3s ease; }
+  #result { display: none; margin-top: 40px; }
+  #result.enter { animation: panelEnter 0.35s ease; }
   @keyframes panelEnter {
-    0% { opacity: 0; transform: scale(0.98); }
-    100% { opacity: 1; transform: scale(1); }
+    0% { opacity: 0; transform: translateY(6px); }
+    100% { opacity: 1; transform: translateY(0); }
   }
 
-  .result-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .certificate {
+    position: relative;
+    padding: 28px 26px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 2px;
+  }
+  .certificate::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px solid var(--border-soft);
+    pointer-events: none;
+  }
+  /* four brass corner brackets, built from background gradients (no extra markup) */
+  .certificate {
+    background-image:
+      linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)),
+      linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)),
+      linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent)),
+      linear-gradient(var(--accent), var(--accent)), linear-gradient(var(--accent), var(--accent));
+    background-repeat: no-repeat;
+    background-size: 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px;
+    background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  }
+
+  .result-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 20px; }
   .result-head h2 {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    letter-spacing: 0.12em;
-    color: var(--text-2);
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 500;
     margin: 0;
-    font-weight: 600;
+    color: var(--text-1);
   }
   .badge {
     display: inline-block;
-    padding: 3px 10px;
-    border-radius: var(--radius);
-    font-family: var(--font-mono);
-    font-size: 12px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-family: var(--font-sans);
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
   }
-  .badge.stamp { animation: stampIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .badge.stamp { animation: stampIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
   @keyframes stampIn {
-    0% { transform: scale(1.3); opacity: 0; }
-    60% { transform: scale(0.95); opacity: 1; }
-    100% { transform: scale(1); opacity: 1; }
+    0% { transform: scale(1.4) rotate(-4deg); opacity: 0; }
+    60% { transform: scale(0.95) rotate(1deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0); opacity: 1; }
   }
-  .badge.pass { background: rgba(92,179,123,0.15); color: var(--success); }
-  .badge.fail { background: rgba(224,87,76,0.15); color: var(--danger); }
+  .badge.pass { background: var(--success-bg); color: var(--success); }
+  .badge.fail { background: var(--danger-bg); color: var(--danger); }
 
-  .stat-grid { display: flex; gap: 28px; margin-bottom: 16px; flex-wrap: wrap; }
+  .stat-row { display: flex; gap: 0; margin-bottom: 18px; flex-wrap: wrap; }
+  .stat { padding: 0 20px; border-right: 1px solid var(--border-soft); }
+  .stat:first-child { padding-left: 0; }
+  .stat:last-child { border-right: none; }
   .stat-label {
     display: block;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 10px;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
     color: var(--text-3);
     margin-bottom: 4px;
   }
-  .stat-value {
-    display: block;
-    font-family: var(--font-mono);
-    font-size: 18px;
-    font-variant-numeric: tabular-nums;
+  .stat-value { display: block; font-family: var(--font-mono); font-size: 17px; color: var(--text-1); }
+
+  .meta-line { font-family: var(--font-sans); color: var(--text-2); font-size: 13px; margin: 8px 0; }
+  .meta-line code { background: var(--surface-2); padding: 1px 6px; border-radius: 3px; font-size: 12px; }
+  .feedback {
+    font-family: var(--font-serif);
+    font-style: italic;
     color: var(--text-1);
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 16px 0;
   }
 
-  .meta-line { color: var(--text-2); font-size: 13px; margin: 8px 0; }
-  .meta-line code { background: var(--surface-2); padding: 1px 6px; border-radius: 3px; font-size: 12px; }
-  .feedback { color: var(--text-1); font-size: 14px; line-height: 1.6; margin: 14px 0; }
+  /* ------------------------------------------------------------ specimen strip */
 
-  /* ------------------------------------------------------------- hash panel */
-
-  .hash-panel {
+  .specimen {
     position: relative;
-    margin: 20px 0;
-    padding: 18px 20px;
-    background: var(--surface);
-    border: 1px solid var(--border-soft);
+    display: flex; align-items: center; gap: 14px;
+    margin: 22px 0 6px;
+    padding: 16px 18px;
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
     border-radius: var(--radius);
     cursor: pointer;
   }
-  .hash-label {
-    font-family: var(--font-mono);
+  .specimen-text { flex: 1; min-width: 0; }
+  .specimen-label {
+    font-family: var(--font-sans);
     font-size: 10px;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     color: var(--text-3);
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     transition: color 0.2s ease;
   }
-  .hash-label.verified { color: var(--cyan); }
-  .hash-value {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    word-break: break-all;
-    color: var(--text-1);
-    min-height: 18px;
-  }
-  .hash-copied {
-    position: absolute;
-    top: 16px; right: 18px;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    color: var(--cyan);
-    opacity: 0;
-    transition: opacity 0.2s ease;
-  }
-  .hash-copied.show { opacity: 1; }
-  .hash-scanline {
-    position: absolute;
-    left: 0; bottom: 0;
-    height: 2px;
-    width: 0%;
-    background: var(--cyan);
-    box-shadow: 0 0 8px var(--cyan);
-  }
-  .hash-scanline.sweep { animation: hashSweep 0.5s ease-out forwards; }
-  @keyframes hashSweep {
-    0% { width: 0%; left: 0; }
-    100% { width: 100%; left: 0; }
-  }
-
-  /* four-corner reticle brackets, built from 8 background gradients (2 per corner) */
-  .reticle {
-    background-image:
-      linear-gradient(var(--amber), var(--amber)), linear-gradient(var(--amber), var(--amber)),
-      linear-gradient(var(--amber), var(--amber)), linear-gradient(var(--amber), var(--amber)),
-      linear-gradient(var(--amber), var(--amber)), linear-gradient(var(--amber), var(--amber)),
-      linear-gradient(var(--amber), var(--amber)), linear-gradient(var(--amber), var(--amber));
-    background-repeat: no-repeat;
-    background-size: 2px 12px, 12px 2px, 2px 12px, 12px 2px, 2px 12px, 12px 2px, 2px 12px, 12px 2px;
-    background-position:
-      0 0, 0 0,
-      100% 0, 100% 0,
-      0 100%, 0 100%,
-      100% 100%, 100% 100%;
-  }
-  .hash-panel.reticle.verified {
-    background-image:
-      linear-gradient(var(--cyan), var(--cyan)), linear-gradient(var(--cyan), var(--cyan)),
-      linear-gradient(var(--cyan), var(--cyan)), linear-gradient(var(--cyan), var(--cyan)),
-      linear-gradient(var(--cyan), var(--cyan)), linear-gradient(var(--cyan), var(--cyan)),
-      linear-gradient(var(--cyan), var(--cyan)), linear-gradient(var(--cyan), var(--cyan));
-  }
-
-  /* ---------------------------------------------------------------- assets */
-
-  .assets { margin-top: 24px; opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease; transform: scale(0.98); }
-  .assets.show { opacity: 1; transform: scale(1); }
-  .asset-frame { position: relative; padding: 10px; margin-bottom: 16px; }
-  .assets img, .assets video { max-width: 100%; display: block; border-radius: 1px; }
-  .assets audio { width: 100%; display: block; }
-  .asset-caption {
-    font-family: var(--font-mono);
+  .specimen-label.verified { color: var(--success); }
+  .specimen-value { font-family: var(--font-mono); font-size: 12.5px; word-break: break-all; color: var(--text-1); }
+  .specimen-copied {
+    font-family: var(--font-sans);
     font-size: 10px;
     letter-spacing: 0.08em;
-    color: var(--text-3);
-    margin-top: 8px;
+    color: var(--success);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    white-space: nowrap;
   }
-  .asset-link { display: block; font-size: 12px; word-break: break-all; margin-top: 6px; color: var(--text-2); }
+  .specimen-copied.show { opacity: 1; }
 
-  /* ------------------------------------------------------- reduced motion */
-
-  .reduced-motion .pill.selected,
-  .reduced-motion .step-index.pulse,
-  .reduced-motion .wait-scan,
-  .reduced-motion .wave span,
-  .reduced-motion .heartbeat-dot.pulse,
-  .reduced-motion .badge.stamp,
-  .reduced-motion #result.enter,
-  .reduced-motion .hash-scanline.sweep,
-  .reduced-motion .readout::after {
-    animation: none !important;
+  .seal {
+    flex: none;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--success);
+    box-shadow: inset 0 0 0 3px var(--surface-2), inset 0 0 0 4px var(--success);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--success);
+    font-size: 15px;
+    opacity: 0;
+    transform: scale(0.4);
   }
+  .seal.show { animation: sealIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+  @keyframes sealIn { to { opacity: 1; transform: scale(1); } }
+
+  /* ---------------------------------------------------------------- asset plate */
+
+  .plate {
+    margin-top: 28px;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  .plate.show { opacity: 1; transform: translateY(0); }
+  .plate-frame {
+    position: relative;
+    padding: 12px;
+    margin-bottom: 20px;
+    background-image:
+      linear-gradient(var(--accent-soft), var(--accent-soft)), linear-gradient(var(--accent-soft), var(--accent-soft)),
+      linear-gradient(var(--accent-soft), var(--accent-soft)), linear-gradient(var(--accent-soft), var(--accent-soft)),
+      linear-gradient(var(--accent-soft), var(--accent-soft)), linear-gradient(var(--accent-soft), var(--accent-soft)),
+      linear-gradient(var(--accent-soft), var(--accent-soft)), linear-gradient(var(--accent-soft), var(--accent-soft));
+    background-repeat: no-repeat;
+    background-size: 1.5px 12px, 12px 1.5px, 1.5px 12px, 12px 1.5px, 1.5px 12px, 12px 1.5px, 1.5px 12px, 12px 1.5px;
+    background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  }
+  .plate-frame img, .plate-frame video { max-width: 100%; display: block; }
+  .plate-frame audio { width: 100%; display: block; }
+  .plate-caption {
+    text-align: center;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 12.5px;
+    color: var(--text-2);
+    margin-top: 10px;
+  }
+  .asset-link { display: block; font-family: var(--font-sans); font-size: 11px; word-break: break-all; margin-top: 6px; color: var(--text-3); text-align: center; }
 
   @media (max-width: 560px) {
-    .stat-grid { gap: 18px; }
-    .trace { padding-left: 28px; }
-    .step-index { left: -28px; }
+    .dossier { padding-left: 44px; }
+    .lot-num { left: -44px; width: 32px; }
+    .wordmark { font-size: 32px; }
+    .stat-row { gap: 4px 0; }
+    .stat { padding: 0 14px; }
+  }
+
+  /* -------------------------------------------------------- reduced motion */
+
+  .reduced-motion .pill:active,
+  .reduced-motion .bleed,
+  .reduced-motion .lot-num.pulse,
+  .reduced-motion .wait-dot.pulse,
+  .reduced-motion .wait-rail-dot,
+  .reduced-motion .badge.stamp,
+  .reduced-motion #result.enter,
+  .reduced-motion .seal.show,
+  .reduced-motion .plate {
+    animation: none !important;
+    transition: none !important;
   }
 </style>
 </head>
 <body>
-  <div class="console">
-    <header class="chrome">
-      <div class="wordmark-block">
-        <span class="logo-slot" aria-hidden="true"></span>
-        <span class="wordmark">TRUSTFRAME<span class="bracket">[ ]</span></span>
+  <div class="page">
+    <header>
+      <div class="rule double"></div>
+      <p class="eyebrow">Provenance Studio</p>
+      <div class="wordmark-row">
+        <span class="seal-slot" aria-hidden="true">TF</span>
+        <h1 class="wordmark">TrustFrame</h1>
       </div>
-      <div class="status-leds">
-        <span class="led" id="ledModel"><span class="led-dot"></span>MODEL</span>
-        <span class="led" id="ledStorage"><span class="led-dot"></span>STORE</span>
-      </div>
+      <div class="rule double"></div>
+      <p class="tagline">AI generation you can verify.</p>
+      <p class="intro">Answer a few quick questions and we'll assemble your brief, generate the asset, have it judged against that brief, and file a verifiable record of the result.</p>
     </header>
-    <p class="tagline">AI generation — cryptographically verified</p>
 
-    <div id="banner"></div>
+    <div id="banner" class="banner"></div>
 
-    <div class="trace">
-      <div class="trace-rail"><div class="trace-rail-fill" id="traceFill"></div></div>
+    <div class="dossier">
+      <div class="dossier-rail"><div class="dossier-rail-fill" id="traceFill"></div></div>
 
-      <div class="step" data-step="1">
-        <div class="step-index">01</div>
-        <div class="step-body">
+      <div class="lot" data-step="1">
+        <div class="lot-num">01</div>
+        <div class="lot-body">
           <label for="brandName">Brand name</label>
           <input type="text" id="brandName" placeholder="e.g. Aurora Fitness" />
         </div>
       </div>
 
-      <div class="step" data-step="2">
-        <div class="step-index">02</div>
-        <div class="step-body">
+      <div class="lot" data-step="2">
+        <div class="lot-num">02</div>
+        <div class="lot-body">
           <label for="product">Product or service</label>
           <input type="text" id="product" placeholder="e.g. Personal training packages" />
         </div>
       </div>
 
-      <div class="step" data-step="3">
-        <div class="step-index">03</div>
-        <div class="step-body">
+      <div class="lot" data-step="3">
+        <div class="lot-num">03</div>
+        <div class="lot-body">
           <label>Business type</label>
           <div class="pills" id="businessPills">
             <button type="button" class="pill" data-value="Fitness">Fitness</button>
@@ -632,9 +628,9 @@
         </div>
       </div>
 
-      <div class="step" data-step="4">
-        <div class="step-index">04</div>
-        <div class="step-body">
+      <div class="lot" data-step="4">
+        <div class="lot-num">04</div>
+        <div class="lot-body">
           <label>Mood / style</label>
           <div class="pills" id="moodPills">
             <button type="button" class="pill" data-value="Energetic">Energetic</button>
@@ -647,9 +643,9 @@
         </div>
       </div>
 
-      <div class="step" data-step="5">
-        <div class="step-index">05</div>
-        <div class="step-body">
+      <div class="lot" data-step="5">
+        <div class="lot-num">05</div>
+        <div class="lot-body">
           <label>Target audience</label>
           <div class="pills" id="audiencePills">
             <button type="button" class="pill" data-value="Young adults">Young adults</button>
@@ -660,9 +656,9 @@
         </div>
       </div>
 
-      <div class="step" data-step="6">
-        <div class="step-index">06</div>
-        <div class="step-body">
+      <div class="lot" data-step="6">
+        <div class="lot-num">06</div>
+        <div class="lot-body">
           <label>Media type</label>
           <div class="pills" id="mediaPills">
             <button type="button" class="pill" data-value="Image">Image</button>
@@ -672,18 +668,18 @@
         </div>
       </div>
 
-      <div class="step" data-step="7">
-        <div class="step-index">07</div>
-        <div class="step-body">
+      <div class="lot" data-step="7">
+        <div class="lot-num">07</div>
+        <div class="lot-body">
           <label for="extraDetails">Extra details <span class="hint">(optional)</span></label>
           <textarea id="extraDetails" placeholder="Anything specific you want included"></textarea>
         </div>
       </div>
     </div>
 
-    <div class="readout-panel">
-      <div class="readout-label">GENERATED BRIEF</div>
-      <div class="readout empty" id="briefPreview"></div>
+    <div class="pull-quote-wrap">
+      <div class="pull-quote-label">Your brief</div>
+      <blockquote class="pull-quote empty" id="briefPreview">Answer the questions above and it will appear here.</blockquote>
     </div>
 
     <div class="controls-row">
@@ -707,46 +703,48 @@
       </div>
     </div>
 
-    <button id="submit" class="execute-btn">EXECUTE</button>
+    <button id="submit" class="generate-btn">Generate</button>
 
     <div id="error"></div>
 
     <div class="wait-panel" id="waitPanel">
-      <div class="wait-scan"></div>
-      <div class="wait-row">
-        <div class="wave" id="wave"></div>
-        <div class="timer">
-          <span class="heartbeat-dot" id="heartbeatDot"></span>
-          <span id="timerText">00:00</span>
-        </div>
+      <div class="wait-status" id="waitStatus">Filing your brief…</div>
+      <div class="wait-meta">
+        <span class="wait-dot" id="heartbeatDot"></span>
+        <span id="timerText" class="mono">00:00</span>
       </div>
+      <div class="wait-rail"><span class="wait-rail-dot"></span></div>
       <div class="log" id="log"></div>
     </div>
 
     <div id="result">
-      <div class="result-head">
-        <h2>RESULT</h2>
-        <span id="passBadge" class="badge"></span>
+      <div class="certificate">
+        <div class="result-head">
+          <h2>Record</h2>
+          <span id="passBadge" class="badge"></span>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat"><span class="stat-label">Score</span><span class="stat-value mono" id="score">—</span></div>
+          <div class="stat"><span class="stat-label">Iterations</span><span class="stat-value mono" id="iterations">—</span></div>
+          <div class="stat"><span class="stat-label">Est. cost</span><span class="stat-value mono" id="cost">—</span></div>
+        </div>
+
+        <div class="meta-line">Judge: <span id="judgeMode"></span></div>
+        <p class="feedback" id="feedback"></p>
+
+        <div class="specimen" id="hashPanel" title="Click to copy">
+          <div class="specimen-text">
+            <div class="specimen-label" id="hashLabel">SHA-256 CANONICAL HASH</div>
+            <div class="specimen-value mono" id="hash"></div>
+          </div>
+          <span class="specimen-copied" id="hashCopied">Copied</span>
+          <span class="seal" id="hashSeal">✓</span>
+        </div>
+        <div class="meta-line">Run ID: <code id="runId"></code></div>
+
+        <div class="plate" id="assets"></div>
       </div>
-
-      <div class="stat-grid">
-        <div class="stat"><span class="stat-label">SCORE</span><span class="stat-value mono" id="score">—</span></div>
-        <div class="stat"><span class="stat-label">ITERATIONS</span><span class="stat-value mono" id="iterations">—</span></div>
-        <div class="stat"><span class="stat-label">EST. COST</span><span class="stat-value mono" id="cost">—</span></div>
-      </div>
-
-      <div class="meta-line">Judge: <span id="judgeMode"></span></div>
-      <p class="feedback" id="feedback"></p>
-
-      <div class="hash-panel reticle" id="hashPanel" title="Click to copy">
-        <span class="hash-copied" id="hashCopied">COPIED</span>
-        <div class="hash-label" id="hashLabel">COMPUTING…</div>
-        <div class="hash-value mono" id="hash"></div>
-        <div class="hash-scanline" id="hashScanline"></div>
-      </div>
-      <div class="meta-line">Run ID: <code id="runId"></code></div>
-
-      <div class="assets" id="assets"></div>
     </div>
   </div>
 
@@ -757,11 +755,6 @@
   const banner = document.getElementById("banner");
 
   fetch("/health").then(r => r.json()).then(h => {
-    const ledModel = document.getElementById("ledModel");
-    const ledStorage = document.getElementById("ledStorage");
-    ledModel.classList.add(h.gmi_ready ? "ready" : "down");
-    ledStorage.classList.add(h.storage_ready ? "ready" : "down");
-
     let msg = "";
     if (!h.gmi_ready) {
       msg += "No GMI_API_KEY configured — running with MockProvider generation and a heuristic (non-LLM) judge. ";
@@ -828,17 +821,17 @@
   }
 
   let completedSteps = new Set();
-  function updateTrace(fields) {
+  function updateDossier(fields) {
     let nowComplete = new Set();
     STEP_ORDER.forEach((key, i) => {
       const stepNum = i + 1;
-      const el = document.querySelector(`.step[data-step="${stepNum}"] .step-index`);
+      const el = document.querySelector(`.lot[data-step="${stepNum}"] .lot-num`);
       const isComplete = !!fields[key];
       if (isComplete) nowComplete.add(stepNum);
       el.classList.toggle("complete", isComplete);
       if (isComplete && !completedSteps.has(stepNum)) {
         el.classList.add("pulse");
-        setTimeout(() => el.classList.remove("pulse"), 500);
+        setTimeout(() => el.classList.remove("pulse"), 600);
       }
     });
     completedSteps = nowComplete;
@@ -849,16 +842,28 @@
   function refreshPreview() {
     updateBusinessOtherVisibility();
     const fields = getBriefFields();
-    updateTrace(fields);
+    updateDossier(fields);
     const prompt = buildPrompt(fields);
     const previewEl = document.getElementById("briefPreview");
-    previewEl.textContent = prompt;
-    previewEl.classList.toggle("empty", !prompt);
+    previewEl.style.opacity = "0";
+    setTimeout(() => {
+      previewEl.textContent = prompt || "Answer the questions above and it will appear here.";
+      previewEl.classList.toggle("empty", !prompt);
+      previewEl.style.opacity = "1";
+    }, 120);
   }
 
   PILL_GROUPS.forEach((groupId) => {
     document.querySelectorAll(`#${groupId} .pill`).forEach((pill) => {
-      pill.addEventListener("click", () => {
+      pill.addEventListener("click", (evt) => {
+        const rect = pill.getBoundingClientRect();
+        pill.style.setProperty("--bx", (evt.clientX - rect.left) + "px");
+        pill.style.setProperty("--by", (evt.clientY - rect.top) + "px");
+        const bleed = document.createElement("span");
+        bleed.className = "bleed";
+        pill.appendChild(bleed);
+        setTimeout(() => bleed.remove(), 450);
+
         document.querySelectorAll(`#${groupId} .pill`).forEach((p) => p.classList.remove("selected"));
         pill.classList.add("selected");
         refreshPreview();
@@ -879,15 +884,6 @@
   });
 
   refreshPreview();
-
-  // --- Wave bars (built once, decorative — CSS gates whether they're visible) -
-
-  const waveEl = document.getElementById("wave");
-  for (let i = 0; i < 48; i++) {
-    const bar = document.createElement("span");
-    bar.style.setProperty("--i", i);
-    waveEl.appendChild(bar);
-  }
 
   // --- Small animation helpers ---------------------------------------------
 
@@ -916,10 +912,7 @@
       let lockedCount = 0;
       const perCharDelay = durationMs / len;
       finalText.split("").forEach((ch, idx) => {
-        setTimeout(() => {
-          locked[idx] = true;
-          lockedCount++;
-        }, 150 + idx * perCharDelay);
+        setTimeout(() => { locked[idx] = true; lockedCount++; }, 150 + idx * perCharDelay);
       });
       const interval = setInterval(() => {
         let out = "";
@@ -959,12 +952,27 @@
   }
 
   // --- Wait panel ------------------------------------------------------------
+  //
+  // The status line is illustrative flavor text, not a fabricated progress
+  // percentage — the backend only ever reports "queued" / "running", so
+  // that's the only ground truth. Every log line, by contrast, corresponds
+  // to a real /jobs/{id} poll response.
+
+  const STATUS_PHRASES = [
+    "Composing the scene…",
+    "Rendering the asset…",
+    "The judge is reviewing…",
+    "Cross-checking against your brief…",
+    "Sealing the provenance record…",
+  ];
 
   let waitTimerHandle = null;
+  let statusPhraseHandle = null;
 
   function showWaitPanel() {
     document.getElementById("log").innerHTML = "";
     document.getElementById("timerText").textContent = "00:00";
+    document.getElementById("waitStatus").textContent = "Filing your brief…";
     document.getElementById("waitPanel").style.display = "block";
   }
   function hideWaitPanel() {
@@ -979,6 +987,22 @@
   function stopWaitTimer() {
     clearInterval(waitTimerHandle);
     waitTimerHandle = null;
+  }
+  function startStatusPhrases() {
+    const statusEl = document.getElementById("waitStatus");
+    let i = 0;
+    statusPhraseHandle = setInterval(() => {
+      i = (i + 1) % STATUS_PHRASES.length;
+      statusEl.style.opacity = "0";
+      setTimeout(() => {
+        statusEl.textContent = STATUS_PHRASES[i];
+        statusEl.style.opacity = "1";
+      }, 200);
+    }, 4000);
+  }
+  function stopStatusPhrases() {
+    clearInterval(statusPhraseHandle);
+    statusPhraseHandle = null;
   }
   function appendLog(text) {
     const logEl = document.getElementById("log");
@@ -1003,7 +1027,7 @@
     badge.className = "badge " + (result.passed ? "pass" : "fail");
     void badge.offsetWidth;
     badge.classList.add("stamp");
-    badge.textContent = result.passed ? "PASSED" : "FAILED";
+    badge.textContent = result.passed ? "APPROVED" : "REVISION";
 
     countUp(document.getElementById("score"), result.score == null ? NaN : result.score, { decimals: 2 });
     countUp(document.getElementById("iterations"), result.iterations, { decimals: 0 });
@@ -1019,13 +1043,11 @@
     resultEl.style.display = "block";
     resultEl.classList.add("enter");
 
-    const hashPanel = document.getElementById("hashPanel");
     const hashLabel = document.getElementById("hashLabel");
-    const hashScanline = document.getElementById("hashScanline");
-    hashPanel.classList.remove("verified");
-    hashScanline.classList.remove("sweep");
+    const hashSeal = document.getElementById("hashSeal");
     hashLabel.classList.remove("verified");
-    hashLabel.textContent = "COMPUTING…";
+    hashLabel.textContent = "SHA-256 CANONICAL HASH";
+    hashSeal.classList.remove("show");
     document.getElementById("hash").textContent = "";
 
     const assetsEl = document.getElementById("assets");
@@ -1034,14 +1056,13 @@
 
     await sleep(400);
     await scrambleReveal(document.getElementById("hash"), result.canonical_hash, 700);
-    hashScanline.classList.add("sweep");
-    hashPanel.classList.add("verified");
     hashLabel.classList.add("verified");
-    hashLabel.textContent = "VERIFIED";
+    hashLabel.textContent = "VERIFIED — SHA-256";
+    hashSeal.classList.add("show");
 
     for (const asset of result.assets) {
       const frame = document.createElement("div");
-      frame.className = "asset-frame reticle";
+      frame.className = "plate-frame";
       if (asset.media_type.startsWith("image/")) {
         const img = document.createElement("img");
         img.src = asset.url;
@@ -1058,8 +1079,8 @@
         frame.appendChild(audio);
       }
       const caption = document.createElement("div");
-      caption.className = "asset-caption";
-      caption.textContent = asset.media_type;
+      caption.className = "plate-caption";
+      caption.textContent = `Fig. 1 — Generated ${asset.media_type}`;
       frame.appendChild(caption);
       const link = document.createElement("a");
       link.href = asset.url;
@@ -1118,7 +1139,7 @@
         lastStatus = job.status;
       }
       if (!noticedLongWait && elapsed > 60 && job.status === "running") {
-        appendLog(`[${fmtElapsed(elapsed)}] still generating — video can take several minutes`);
+        appendLog(`[${fmtElapsed(elapsed)}] still working — video can take a few minutes`);
         noticedLongWait = true;
       }
       if (job.status === "succeeded") return job.result;
@@ -1126,7 +1147,16 @@
     }
   }
 
-  document.getElementById("submit").addEventListener("click", async () => {
+  document.getElementById("submit").addEventListener("click", async (evt) => {
+    const btn = evt.currentTarget;
+    const rect = btn.getBoundingClientRect();
+    btn.style.setProperty("--bx", (evt.clientX - rect.left) + "px");
+    btn.style.setProperty("--by", (evt.clientY - rect.top) + "px");
+    const bleed = document.createElement("span");
+    bleed.className = "bleed";
+    btn.appendChild(bleed);
+    setTimeout(() => bleed.remove(), 450);
+
     const errorEl = document.getElementById("error");
     const resultEl = document.getElementById("result");
     errorEl.style.display = "none";
@@ -1141,13 +1171,13 @@
     }
     const brief = buildPrompt(fields);
 
-    const btn = document.getElementById("submit");
     btn.disabled = true;
-    btn.textContent = "QUEUING…";
+    btn.textContent = "Queuing…";
 
     const startedAt = Date.now();
     showWaitPanel();
     startWaitTimer(startedAt);
+    startStatusPhrases();
 
     try {
       const resp = await fetch("/generate", {
@@ -1162,20 +1192,22 @@
       });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.detail || "Request failed");
-      btn.textContent = "EXECUTING…";
+      btn.textContent = "Generating…";
 
       const result = await pollJob(data.job_id, startedAt);
       stopWaitTimer();
+      stopStatusPhrases();
       hideWaitPanel();
       await renderResult(result);
     } catch (err) {
       stopWaitTimer();
+      stopStatusPhrases();
       hideWaitPanel();
       errorEl.textContent = err.message;
       errorEl.style.display = "block";
     } finally {
       btn.disabled = false;
-      btn.textContent = "EXECUTE";
+      btn.textContent = "Generate";
     }
   });
 </script>
